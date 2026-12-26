@@ -50,6 +50,8 @@ function opsStatus(organizationId, { includeUploads = false } = {}) {
       cancellations_manual_review: one(`SELECT COUNT(*) AS n FROM reservations WHERE organization_id = ?
         AND json_valid(policy_cancellation_json) AND json_extract(policy_cancellation_json, '$.state') = 'manual_review'`, organizationId)?.n ?? null,
     },
+    // Boletins de alojamento (só contagens).
+    siba: organizationId ? require('./sibaQueue').attention(organizationId) : null,
   };
   if (includeUploads) {
     const { count, bytes } = require('./uploadOrphans').findOrphans();

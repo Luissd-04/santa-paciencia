@@ -623,7 +623,8 @@ function cleanGuestData(item = {}) {
     phone: String(item.phone || '').trim().slice(0, 40),
     first_name: String(item.first_name || parts[0] || '').trim(),
     last_name: String(item.last_name || parts.slice(1).join(' ') || '').trim(),
-    birth_date: normalizeDateValue(item.birth_date) || null,
+    // Documento só com o ano (ou ano e mês) de nascimento: 1 de janeiro, como manda o SIBA.
+    birth_date: require('../services/sibaRules').birthDate(item.birth_date) || null,
     nationality: String(item.nationality || '').trim(),
     country: String(item.country || item.nationality || '').trim(),
     document_type: normalizeDocumentType(item.document_type),

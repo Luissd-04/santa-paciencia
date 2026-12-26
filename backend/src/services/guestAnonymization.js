@@ -32,6 +32,9 @@ function scope(organizationId, guestId) {
       AND state IN ('creating', 'open', 'processing') LIMIT 1`).get(organizationId, ...ids)) {
     blockers.push('Há um pagamento online em curso. Aguarde a conclusão ou a reconciliação.');
   }
+  if (require('./sibaQueue').transmitting(organizationId, ids)) {
+    blockers.push('Há um boletim do SIBA por confirmar. Resolva-o antes de anonimizar.');
+  }
   // Acompanhantes com ficha própria: anonimizados só se não forem titulares
   // nem acompanhantes noutras reservas.
   const companionIds = new Set();
@@ -89,6 +92,7 @@ function anonymizeGuest(organizationId, guestId, userId, expectedReservations) {
       }
       recordHistory({ organizationId, reservationId: r.id, userId, action: 'guest_anonymized' });
     }
+    require('./sibaQueue').eraseReservations(organizationId, ids);
     if (ids.length) {
       const marks = ids.map(() => '?').join(',');
       // Mensagens enviadas: fica o registo (data, identificadores Gmail), sai o conteúdo.

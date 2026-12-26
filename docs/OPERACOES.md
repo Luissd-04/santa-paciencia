@@ -378,7 +378,9 @@ confirmado aplica-a). É irreversível.
   no histórico; acompanhantes (e as suas fichas, se não aparecerem noutras
   reservas); `guest_snapshot`; ligações públicas e de pré-check-in; destinatário,
   assunto e conteúdo das mensagens enviadas; o email no pedido guardado das
-  tentativas Stripe terminadas.
+  tentativas Stripe terminadas; os boletins do SIBA que não chegaram a sair.
+- Dos boletins do SIBA já comunicados fica só o comprovativo (tipo, datas, número
+  do ficheiro, resultado). Um envio por confirmar tem de ser resolvido antes.
 - Mantém: datas, alojamento, montantes, pagamentos, tentativas e IDs Stripe,
   número/data de fatura, país do hóspede (estatística) e a auditoria.
 - Não apaga dados em fornecedores externos (Stripe, Gmail enviado, Google

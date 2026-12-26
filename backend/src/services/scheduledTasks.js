@@ -48,6 +48,11 @@ runner.register('platform_stats', {
   intervalMs: fromEnv('PLATFORM_STATS_INTERVAL_MS', 60 * MINUTE),
   run: () => require('./usageTelemetry').refreshDailyStats(),
 });
+runner.register('siba', {
+  label: 'Boletins de alojamento (SIBA)',
+  intervalMs: fromEnv('SIBA_INTERVAL_MS', 15 * MINUTE),
+  run: assertLease => require('./sibaQueue').runScheduled(assertLease),
+});
 
 function start() {
   // Uma vez, no arranque: acerto dos estados migrados (20261025_reservation_states).

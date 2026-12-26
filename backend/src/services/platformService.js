@@ -10,7 +10,7 @@ const INACTIVE_DAYS = 14;
 
 const PROVIDERS = {
   email_decision: 'Gmail', effects_failed: 'Gmail', calendar_queue: 'Google Calendar',
-  tasks_queue: 'Google Tasks', cancellation_review: 'Pagamentos',
+  tasks_queue: 'Google Tasks', cancellation_review: 'Pagamentos', siba_deadline: 'SIBA', siba_review: 'SIBA',
 };
 const providerOf = key => PROVIDERS[key] || (key.startsWith('stripe_') ? 'Stripe' : 'Sistema');
 const isInstanceKey = key => key.startsWith('task_') || key === 'disk_low';

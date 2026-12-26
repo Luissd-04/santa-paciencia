@@ -330,6 +330,8 @@ function getNotifications(req, res, next) {
       // Avisos (emails, push) que esgotaram as tentativas: ninguém os recebeu.
       const noticeText = require('../services/noticeText');
       for (const n of noticeText.failedNotices(orgId)) notifications.push(n);
+      // Boletins de alojamento: prazos, recusas e envios por confirmar (sem nomes).
+      for (const n of require('../services/sibaQueue').notifications(orgId)) notifications.push(n);
       // Pagamentos recebidos, falhados e reembolsados (últimos 7 dias), do registo
       // de acontecimentos. Só proprietário e gestor: o funcionário não vê valores.
       for (const n of noticeText.paymentNotices(orgId, req.user.id)) notifications.push(n);

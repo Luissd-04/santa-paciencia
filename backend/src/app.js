@@ -312,6 +312,7 @@ app.use('/api/announcements', require('./routes/announcements'));
 // esconde chaves que estas respostas não têm e o liveUpdates é silenciado lá.
 app.use('/api/platform', require('./routes/platform'));
 app.use('/api/embed', require('./routes/embed'));
+app.use('/api/siba', require('./routes/siba'));
 
 // Health check
 app.get('/health', (req, res) => {

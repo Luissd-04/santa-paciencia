@@ -48,10 +48,12 @@ function supportFileNames(tables) {
 }
 
 function exportData(organizationId) {
-  return db.transaction(() => ({ version: 10, scope: 'client-data', exported_at: new Date().toISOString(),
+  return db.transaction(() => ({ version: 11, scope: 'client-data', exported_at: new Date().toISOString(),
     // Dados da empresa e marca (Área do proprietário): secção própria, fora de
     // `tables` porque são colunas da organização e não linhas dela.
     organization: require('./ownerArea').exportBackupSection(organizationId),
+    // SIBA (versão 11): configuração sem a chave, fila e comprovativos.
+    siba: require('./sibaBackup').exportSection(organizationId),
     tables: { ...Object.fromEntries(TABLES.map(table => [table,
       db.prepare(`SELECT * FROM ${table} WHERE organization_id = ?`).all(organizationId)])), ...supportRows(organizationId) } }))();
 }
@@ -114,7 +116,7 @@ function prepareSupport(payload, organizationId) {
 }
 
 function prepareImport(payload, organizationId) {
-  if (![3, 4, 5, 6, 7, 8, 9, 10].includes(payload.version) || !payload.tables || Array.isArray(payload.tables)) throw new Error('Versão ou estrutura de backup inválida.');
+  if (![3, 4, 5, 6, 7, 8, 9, 10, 11].includes(payload.version) || !payload.tables || Array.isArray(payload.tables)) throw new Error('Versão ou estrutura de backup inválida.');
   if (Object.keys(payload.tables).some(table => !TABLES.includes(table) && !SUPPORT_TABLES.includes(table))) throw new Error('Backup contém tabelas não permitidas.');
   if (payload.version < 6 && !Object.hasOwn(payload.tables, 'stripe_payment_attempts')) {
     if (db.prepare('SELECT 1 FROM stripe_payment_attempts WHERE organization_id=?').get(organizationId)) {
@@ -224,6 +226,7 @@ function prepareImport(payload, organizationId) {
   }
   // Backups anteriores à secção não a trazem: a empresa e a marca ficam como estão.
   tables.organization = Object.hasOwn(payload, 'organization') ? require('./ownerArea').validateBackupSection(payload.organization) : null;
+  tables.siba = Object.hasOwn(payload, 'siba') ? require('./sibaBackup').prepareSection(payload.siba, organizationId, { maps, ids }) : null;
   const support = prepareSupport(payload, organizationId);
   if (support) {
     tables.support_tickets = support.tickets; tables.support_messages = support.messages;
@@ -283,6 +286,9 @@ function restoreData(tables, organizationId) {
     // estado da importação não vão no backup, mas têm de sobreviver ao restauro.
     // Sem eles as plataformas deixavam de receber as datas ocupadas.
     const calendars = ['ical_exports', 'ical_feeds'].map(table => [table, db.prepare(`SELECT * FROM ${table} WHERE organization_id = ?`).all(organizationId)]);
+    // Os boletins desaparecem com as reservas: guardam-se antes e voltam no fim.
+    const siba = require('./sibaBackup');
+    const communicated = siba.exportSection(organizationId, { withKeys: true });
     for (const table of [...TABLES].reverse()) db.prepare(`DELETE FROM ${table} WHERE organization_id = ?`).run(organizationId);
     for (const table of TABLES) for (const row of tables[table]) {
       const cols = Object.keys(row);
@@ -294,6 +300,7 @@ function restoreData(tables, organizationId) {
       const cols = Object.keys(row);
       db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...Object.values(row));
     }
+    siba.restore(tables.siba || null, communicated, organizationId);
     if (tables.support_tickets) restoreSupport(tables, organizationId);
     // Só os campos da empresa e marca; nome, slug, estado e pacote ficam.
     if (tables.organization) {

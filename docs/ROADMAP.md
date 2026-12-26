@@ -74,28 +74,29 @@ em produção.
   ordenam reembolsos na implementação local. Falta o painel de reconciliação
   para tentativas incertas e reembolsos que exigem intervenção manual.
 
-## Seguinte — SIBA/UCFE
+## Em curso — SIBA/UCFE
 
-Primeira integração estratégica recomendada por ter valor de conformidade.
+Primeira integração estratégica recomendada por ter valor de conformidade:
+comunicar as entradas e saídas de hóspedes estrangeiros ao SIBA/UCFE pelo Web
+Service oficial, em três dias úteis. Descrição completa em [SIBA](SIBA.md).
 
-Objetivo: enviar os boletins de alojamento de cidadãos estrangeiros ao sistema
-SIBA/UCFE através do Web Service oficial. A orientação oficial atual indica três
-dias úteis tanto para a entrada como para a saída.
+Feito (só o motor, no servidor):
 
-Âmbito inicial:
+- configuração por organização ou por alojamento, com chave cifrada e separação
+  entre testes e produção;
+- validação dos dados, XML no formato oficial conferido com o XSD nos testes;
+- fila durável de entradas e saídas, sem repetição às cegas, com recibo, erro
+  legível, envio manual ou automático e marcação do que foi comunicado no portal;
+- avisos de prazo e de recusa, cópia de segurança e anonimização.
 
-- registo das credenciais do estabelecimento e separação entre teste/produção;
-- validação dos dados obrigatórios no pré-check-in;
-- geração do XML no formato oficial e validação pelo respetivo XSD;
-- envio de chegada e saída, com fila durável e repetição segura;
-- armazenamento de estado, referência/recibo e erro legível para o operador;
-- ecrã de pendentes, rejeitados e enviados, com reenvio controlado;
-- política de retenção, acesso e eliminação para dados de identificação.
+Falta:
 
-Antes da implementação é necessário obter a documentação e credenciais atuais do
-serviço, confirmar os prazos legais com fonte oficial e mapear todos os campos.
-A integração deve ser tratada como comunicação sensível, não como simples
-exportação de hóspedes.
+- **ensaio no ambiente de testes oficial com credenciais reais: nunca foi
+  experimentado com o serviço da UCFE**;
+- ecrãs (configuração, pendentes, recusados e enviados), à espera de maquete aprovada;
+- pedir no pré-check-in o apelido em separado e a localidade de residência, e no
+  assistente de reservas o país de residência;
+- decidir o prazo de conservação dos comprovativos.
 
 ## Seguinte — WhatsApp transacional
 

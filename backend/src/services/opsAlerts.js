@@ -60,6 +60,15 @@ function problems(status) {
     add('cancellation_review', 'Cancelamentos para rever',
       `${plural(payments.cancellations_manual_review, 'cancelamento precisa', 'cancelamentos precisam')} de revisão manual (reembolso).`);
   }
+  const siba = status.siba || {};
+  if (siba.overdue + siba.due_soon > 0) {
+    add('siba_deadline', 'Boletins do SIBA por comunicar',
+      `${plural(siba.overdue + siba.due_soon, 'boletim de alojamento tem', 'boletins de alojamento têm')} o prazo legal a terminar ou já ultrapassado.`);
+  }
+  if (siba.rejected + siba.uncertain > 0) {
+    add('siba_review', 'Boletins do SIBA para rever',
+      `${plural(siba.rejected + siba.uncertain, 'boletim foi recusado ou ficou', 'boletins foram recusados ou ficaram')} por confirmar.`);
+  }
   for (const task of status.tasks || []) {
     if (task.last_error_at && (!task.last_ok_at || task.last_error_at > task.last_ok_at)) {
       add(`task_${task.name}`, `Tarefa automática a falhar: ${task.label}`, `Último erro: ${task.last_error || 'sem detalhe'}.`);
