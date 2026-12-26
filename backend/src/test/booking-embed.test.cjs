@@ -274,12 +274,12 @@ test('aspeto: atributos no <html> só da página incorporada; valores de fora nu
   assert.match(tag, /--sp-accent:#85391f/);
   assert.match(tag, /--sp-font:'Jost', system-ui, sans-serif/);
   assert.match(html, /<link rel="stylesheet" href="\/css\/public-embed\.css\?v=[^"]+">/);
-  assert.match(html, /<link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\/css2\?family=Jost:wght@400;500;600&amp;display=swap">/);
+  assert.match(html, /<link rel="stylesheet" href="\/css\/vendor\/fontes\/jost-6\.0\.0\.css">/);
 
   // Página normal: igual a antes (sem atributos, sem a folha, sem letras).
   const normal = await (await get('/reservar/casa-premium')).text();
   assert.equal(htmlTag(normal), '<html lang="pt" data-layout="novo">');
-  assert.doesNotMatch(normal, /public-embed\.css|data-sp-|fonts\.googleapis\.com\/css2\?family=Jost/);
+  assert.doesNotMatch(normal, /public-embed\.css|data-sp-|fontes\/jost/);
   // ?embed=1 com parâmetros sp_* na página normal: ignorados.
   assert.equal(htmlTag(await (await get('/reservar/casa-premium?sp_theme=dark&sp_accent=000000')).text()), '<html lang="pt" data-layout="novo">');
 

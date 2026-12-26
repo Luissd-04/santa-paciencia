@@ -139,7 +139,8 @@ function get(user, kind, id) {
   return found;
 }
 
-function list(user, kind, { q = '', status = '', organization_id: orgId = '', assignee = '', limit = 500, offset = 0, brand = '', direction = '', related_id = '', month = '', from = '', to = '' } = {}) {
+// Filtros da lista e da exportação CSV: { clause, args, order }.
+function filterOf(user, kind, { q = '', status = '', organization_id: orgId = '', assignee = '', brand = '', direction = '', related_id = '', month = '', from = '', to = '' } = {}) {
   const def = schema(user, kind);
   const where = ['r.kind=?'];
   const args = [kind];
@@ -175,14 +176,36 @@ function list(user, kind, { q = '', status = '', organization_id: orgId = '', as
   const order = kind === 'content'
     ? "CASE WHEN COALESCE(json_extract(r.data_json,'$.publish_date'),'')='' THEN 1 ELSE 0 END,json_extract(r.data_json,'$.publish_date'),r.updated_at DESC,r.id"
     : 'r.updated_at DESC,r.id';
+  return { clause: where.join(' AND '), args, order };
+}
+
+function list(user, kind, query = {}) {
+  const { limit = 500, offset = 0 } = query;
+  const { clause, args, order } = filterOf(user, kind, query);
   const take = Number(limit);
   const skip = Number(offset);
   if (!Number.isInteger(take) || take < 1 || take > 500 || !Number.isSafeInteger(skip) || skip < 0) throw httpError('Paginação inválida.', 400);
-  const clause = where.join(' AND ');
   return {
     rows: db.prepare(`${SELECT} WHERE ${clause} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, take, skip).map(shape),
     total: db.prepare(`SELECT COUNT(*) AS n FROM platform_records r WHERE ${clause}`).get(...args).n,
   };
+}
+
+// CSV com todos os registos dos filtros. Acima de EXPORT_LIMIT, a última linha
+// diz quantos ficaram de fora e a consola avisa.
+const EXPORT_LIMIT = 10000;
+function exportCsv(user, kind, query = {}, ip = null, max = EXPORT_LIMIT) {
+  const { csvCell } = require('./ownerAudit');
+  const { clause, args, order } = filterOf(user, kind, query);
+  const { states } = definitions[kind];
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM platform_records r WHERE ${clause}`).get(...args).n;
+  const rows = db.prepare(`${SELECT} WHERE ${clause} ORDER BY ${order} LIMIT ?`).all(...args, max).map(shape);
+  const lines = [['Título', 'Estado', 'Cliente', 'Responsável', 'Valor EUR', 'Atualizado'], ...rows.map(r => [
+    r.title, states[r.status], r.organization?.name || '', r.assignee?.name || '',
+    r.data.amount_cents == null ? '' : (r.data.amount_cents / 100).toFixed(2), r.updated_at])];
+  if (total > rows.length) lines.push([`Exportação limitada a ${rows.length} de ${total} registos. Use os filtros para obter os restantes.`]);
+  recordPlatformAudit({ userId: user.id, action: 'workspace.export_csv', targetType: 'workspace', details: { kind, rows: rows.length, total }, ip });
+  return { text: '\ufeff' + lines.map(line => line.map(csvCell).join(';')).join('\r\n'), rows: rows.length, total };
 }
 
 function validate(user, kind, input, current = null) {
@@ -411,9 +434,13 @@ function settings(user, input) {
 function clientHub(user, id) {
   if (!db.prepare('SELECT 1 FROM organizations WHERE id=?').get(id)) throw httpError('Cliente não encontrado.', 404);
   return {
+    // Comentários internos mais recentes nos registos deste cliente.
+    notes: db.prepare(`SELECT c.id,c.body,c.created_at,u.name AS author,r.kind,r.id AS record_id,r.title FROM platform_record_comments c
+      JOIN platform_records r ON r.id=c.record_id LEFT JOIN users u ON u.id=c.user_id
+      WHERE r.organization_id=? AND ${visibleKinds(user)} ORDER BY c.created_at DESC,c.rowid DESC LIMIT 5`).all(id),
     records: db.prepare(`${SELECT} WHERE r.organization_id=? AND ${visibleKinds(user)} ORDER BY r.updated_at DESC LIMIT ?`).all(id, HUB_LIMIT).map(shape),
     tasks: tasks().list(user, { organization_id: id, limit: HUB_LIMIT, withPeople: false }).tasks,
-    tickets: db.prepare('SELECT id,number,subject,status FROM support_tickets WHERE organization_id=? ORDER BY last_message_at DESC LIMIT 100').all(id),
+    tickets: db.prepare('SELECT id,number,subject,status,created_at,last_message_at FROM support_tickets WHERE organization_id=? ORDER BY last_message_at DESC LIMIT 100').all(id),
     access: require('./platformTrials').access(id),
   };
 }
@@ -432,4 +459,4 @@ function exportData(user) {
   };
 }
 
-module.exports = { permitted, schema, text, validDate, list, get, save, remove, comment, catalog, summary, team, setRole, settings, clientHub, exportData, assertDependentsCompatible, migrateDependents };
+module.exports = { permitted, schema, text, validDate, list, exportCsv, EXPORT_LIMIT, get, save, remove, comment, catalog, summary, team, setRole, settings, clientHub, exportData, assertDependentsCompatible, migrateDependents };

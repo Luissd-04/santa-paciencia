@@ -1,5 +1,5 @@
 /* Letra da V2 (Inter): só se descarrega com um aspeto novo escolhido. */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+@import url("/css/vendor/fontes/inter-6.0.0.css");
 /* ══ V2: aspetos Clássico e Vidro (Definições → Aparência) ══
    Só se aplica com html[data-look] (js/domain/appearance.js); sem ele, a V1
    fica exatamente como está. Cada aspeto é um conjunto de tokens --v2-*; a

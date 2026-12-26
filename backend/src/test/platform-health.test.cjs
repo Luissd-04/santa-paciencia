@@ -157,7 +157,7 @@ test('rotas: só o dono, com a consola desbloqueada', async () => {
   const h = await (await call(owner, '/health')).json();
   assert.equal(h.success, true);
   assert.equal(h.data.length, 3);
-  assert.deepEqual(Object.keys(h.data[0]).sort(), ['factors', 'organization_id', 'risk', 'score']);
+  assert.deepEqual(Object.keys(h.data[0]).sort(), ['at_risk', 'factors', 'organization_id', 'risk', 'score']);
   for (const key of ['active_days_14', 'reservations_trend', 'integrations_ok', 'open_problems', 'open_tickets']) assert.ok(key in h.data[0].factors, key);
   const a = await (await call(owner, '/attention')).json();
   assert.equal(a.success, true);

@@ -2,12 +2,14 @@
    Santa Paciência — Service Worker
    Estratégia: Network-first para API e assets locais (HTML/CSS/JS
                ficam sempre frescos após deploy; cache é só fallback
-               offline). Cache-first apenas para CDNs (fontes, libs).
+               offline). Cache-first só para as bibliotecas e letras com
+               versão no nome (js/vendor, css/vendor), que nunca mudam.
 ═══════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'sp-v42';
-const CACHE_VERSION = 128;
+const CACHE_NAME = 'sp-v44';
+const CACHE_VERSION = 129;
 const CACHE_PREFIX = 'sp-';
+const VERSIONED_ASSET = /^\/(?:js|css)\/vendor\/.*\d+\.\d+/;
 
 /* Núcleo da aplicação e páginas públicas: pré-cacheado na instalação */
 const STATIC_ASSETS = [
@@ -58,7 +60,14 @@ const STATIC_ASSETS = [
   '/css/views/despesas.css',
   '/css/views/operations.css',
   '/css/views/calendar.css',
-  '/css/vendor/flag-icons.min.css',
+  '/css/vendor/flag-icons-7.5.0/flag-icons.min.css',
+  '/css/vendor/fontes/inter-6.0.0.css',
+  '/css/vendor/fontes/playfair-display-6.0.0.css',
+  '/css/vendor/fontes/dm-sans-6.0.0.css',
+  '/css/vendor/fontes/ficheiros/inter-latin-wght-normal-6.0.0.woff2',
+  '/css/vendor/fontes/ficheiros/playfair-display-latin-wght-normal-6.0.0.woff2',
+  '/css/vendor/fontes/ficheiros/dm-sans-latin-wght-normal-6.0.0.woff2',
+  '/js/vendor/lucide-1.17.0.min.js',
   '/css/public-reservation.css',
   '/css/public-novo.css',
   '/css/reservation-status.css',
@@ -276,14 +285,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* CDN (fontes, lucide, chart.js, etc.) → Cache-first */
-  if (
-    url.hostname.includes('fonts.googleapis.com') ||
-    url.hostname.includes('fonts.gstatic.com') ||
-    url.hostname.includes('unpkg.com') ||
-    url.hostname.includes('cdn.jsdelivr.net') ||
-    url.hostname.includes('cdnjs.cloudflare.com')
-  ) {
+  /* Bibliotecas e letras com versão no nome → Cache-first */
+  if (url.origin === self.location.origin && VERSIONED_ASSET.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
     return;
   }

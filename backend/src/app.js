@@ -54,44 +54,27 @@ if (require('./services/stagingPolicy').isStaging()) {
 const CSP_DIRECTIVES = {
   defaultSrc: ["'self'"],
   scriptSrc: [
-    "'self'",
-    'https://unpkg.com/lucide@1.17.0/dist/umd/lucide.min.js',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
-    'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js',
-    'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/5.0.8/jspdf.plugin.autotable.min.js',
+    "'self'",                           // bibliotecas incluídas: frontend/js/vendor
     'https://challenges.cloudflare.com', // Cloudflare Turnstile
   ],
   scriptSrcAttr: ["'none'"],
   styleSrc: [
     "'self'",
     "'unsafe-inline'",                  // CSS inline em widgets/templates
-    'https://fonts.googleapis.com',
-    'https://unpkg.com',                // Leaflet CSS
   ],
   fontSrc: [
     "'self'",
-    'https://fonts.gstatic.com',
     'data:',
   ],
   imgSrc: [
     "'self'",
     'data:',                            // upload preview, ícones inline
-    'https:',                           // logos de email/etc em CDN externa
+    'https:',                           // mapas (OpenStreetMap), logótipos de email
     'blob:',                            // canvas captures (XLSX/PDF preview)
   ],
-  // connect-src também governa os fetch() feitos DENTRO do service worker —
-  // que interceta os CDNs (cache-first). Sem estes hosts, o SW devolve 503
-  // para todos os assets externos e a app fica sem ícones/fonts/libs.
   connectSrc: [
     "'self'",
     'https://challenges.cloudflare.com',
-    'https://unpkg.com',
-    'https://cdn.jsdelivr.net',
-    'https://cdnjs.cloudflare.com',
-    'https://fonts.googleapis.com',
-    'https://fonts.gstatic.com',
   ],
   frameSrc: [
     'https://challenges.cloudflare.com', // widget Turnstile

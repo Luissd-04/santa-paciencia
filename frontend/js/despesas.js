@@ -637,9 +637,7 @@ function _loadHeic2any() {
   if (_heic2anyPromise) return _heic2anyPromise;
   _heic2anyPromise = new Promise((resolve, reject) => {
     const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-    s.integrity = 'sha384-OTofQ0MEeiSgh62havBcemCIK0gqj809wX6UA0uPISNMRnR6NZyCdGzX3SbLrgwL';
-    s.crossOrigin = 'anonymous';
+    s.src = '/js/vendor/heic2any-0.0.4.min.js';
     s.onload = () => window.heic2any ? resolve(window.heic2any) : reject(new Error('heic2any indisponível'));
     s.onerror = () => reject(new Error('Falha ao carregar o conversor HEIC'));
     document.head.appendChild(s);

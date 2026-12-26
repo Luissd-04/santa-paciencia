@@ -49,6 +49,7 @@ const list = value => (Array.isArray(value) ? value : []);
 // longa. A mesma lista pedida duas vezes em 4 s (página + contador da barra
 // lateral) reaproveita o pedido; qualquer escrita apaga-o. 404/501 = null.
 let supportMemo = null;
+let todayMemo = null;
 const supportUrl = id => `/api/platform/support/tickets${id ? `/${encodeURIComponent(id)}` : ''}`;
 async function supportSoft(run) {
   try { return (await guard(run))?.data ?? null; }
@@ -59,7 +60,7 @@ async function supportSoft(run) {
 }
 
 const api = {
-  reset: () => cache.clear(),
+  reset: () => { cache.clear(); todayMemo = null; },
   me: () => guard(() => core().apiGet('/auth/me')).then(payload => payload?.data?.user || null),
   overview: () => cached('/api/platform/overview').then(data => data || {}),
   orgs: () => cached('/api/platform/organizations').then(list),
@@ -69,6 +70,16 @@ const api = {
   health: () => soft('/api/platform/health').then(list),
   attention: () => soft('/api/platform/attention').then(list),
   supportStats: () => soft('/api/platform/support-stats'),
+  // Hoje: a lista muda a cada resposta ou tarefa; a mesma cópia só serve 30 s
+  // (contador da barra lateral). `fresh` pede sempre outra vez.
+  today({ fresh = false } = {}) {
+    if (fresh || !todayMemo || Date.now() - todayMemo.at > 30000) {
+      const request = guard(() => core().apiGet('/api/platform/today')).then(payload => payload?.data || null);
+      todayMemo = { at: Date.now(), request };
+      request.catch(() => { if (todayMemo?.request === request) todayMemo = null; });
+    }
+    return todayMemo.request;
+  },
   org: id => soft(`/api/platform/organizations/${encodeURIComponent(id)}`),
   async audit({ before = null, limit = 50 } = {}) {
     const query = `limit=${limit}${before ? `&before=${encodeURIComponent(before)}` : ''}`;
@@ -103,8 +114,8 @@ const api = {
   },
   // Abrir o pedido marca-o como lido: nunca vem da memória.
   supportTicket(id) { supportMemo = null; return supportSoft(() => core().apiGet(supportUrl(id))); },
-  async supportReply(id, body) { supportMemo = null; return (await guard(() => core().apiPost(`${supportUrl(id)}/messages`, body)))?.data ?? null; },
-  async supportStatus(id, status) { supportMemo = null; return (await guard(() => core().apiPut(supportUrl(id), { status })))?.data ?? null; },
+  async supportReply(id, body) { supportMemo = null; todayMemo = null; return (await guard(() => core().apiPost(`${supportUrl(id)}/messages`, body)))?.data ?? null; },
+  async supportStatus(id, status) { supportMemo = null; todayMemo = null; return (await guard(() => core().apiPut(supportUrl(id), { status })))?.data ?? null; },
   // 400 = palavra-passe incorreta; sem redirecionar para o início de sessão.
   unlock: password => core().apiPost('/api/platform/unlock', { password }, { skipAuthRedirect: true }),
 };

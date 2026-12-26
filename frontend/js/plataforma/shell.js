@@ -11,7 +11,9 @@ AppModules.define('consola', {
   marcarAspeto: { get: () => markLook },
   mostrarBloqueio: { get: () => showLocked },
   contadorSuporte: { get: () => setSupportBadge },
-  contadorTarefas: { get: () => setTasksBadge },
+  // Uma tarefa mudou: o contador de Hoje volta a pedir a lista.
+  contadorTarefas: { get: () => () => refreshTodayBadge({ fresh: true }) },
+  contadorHoje: { get: () => setTodayBadge },
 });
 
 const fmt = AppModules.consola.fmt;
@@ -30,11 +32,9 @@ function can(capability) {
   if (capability === 'read') return !!st.user?.is_platform_admin;
   return (CAPABILITIES[capability] || []).some(role => roles.includes(role));
 }
-// Que capacidade cada área da barra lateral exige para aparecer.
-const AREA_CAPABILITY = { sales: 'sales', support: 'support', marketing: 'sales', finance: 'admin', administration: 'admin' };
-const ITEM_CAPABILITY = { exports: 'admin', utilizacao: 'admin' };
-const allowedArea = area => can(AREA_CAPABILITY[area] || 'read');
-const allowedItem = key => can(ITEM_CAPABILITY[key] || 'read');
+// Páginas (js/plataforma/areas.js) que os cargos da pessoa permitem.
+const allowed = item => can(item.cap || 'read');
+const allowedItems = group => group.items.filter(allowed);
 const content = () => $('pl-content');
 const mobile = window.matchMedia('(max-width: 900px)');
 const st = { token: 0, route: null, user: null, denied: false, busy: false, unlockError: '', drawer: false };
@@ -50,25 +50,47 @@ function match(pathname) {
   if (detail) {
     let id = detail[1];
     try { id = decodeURIComponent(id); } catch { /* fica como veio */ }
-    return { area: 'clients', key: 'clientes', path, title: 'Clientes', page: 'cliente', id };
+    return { area: 'clientes', key: 'clientes', path, title: 'Ficha do cliente', page: 'cliente', id };
   }
   const ticket = /^\/plataforma\/suporte\/([^/]+)$/.exec(path);
   if (ticket) {
     let id = ticket[1];
     try { id = decodeURIComponent(id); } catch { /* fica como veio */ }
-    return { area: 'support', key: 'suporte', path, title: 'Suporte', page: 'pedido', id };
+    return { area: 'suporte', key: 'suporte', path, title: 'Pedido', page: 'pedido', id, cap: 'support' };
   }
   return { key: '', path, title: 'Página não encontrada', page: null };
 }
 
+const badge = id => `<em id="${id}" hidden></em>`;
+const BADGES = { hoje: badge('pl-badge-hoje'), suporte: badge('pl-badge-suporte') };
+// Uma área só aparece se tiver pelo menos uma página permitida; a ligação vai
+// para a primeira.
 function renderNavigation() {
-  $('pl-nav').innerHTML = AppModules.consola.areas.groups.filter(([area])=>allowedArea(area)).map(([area,title,icon,items])=>`<details class="pl-nav-group" data-area="${area}"><summary>${fmt.icon(icon,18)}<span>${esc(title)}</span></summary>${items.filter(([key])=>allowedItem(key)).map(([key,path,label])=>`<a class="pl-nav-item" href="${path}" data-nav="${key}" data-on-click="pl-ir"><span>${esc(label)}</span>${key==='suporte'?'<em id="pl-badge-suporte" hidden></em>':key==='tarefas'?'<em id="pl-badge-tarefas" hidden></em>':''}</a>`).join('')}</details>`).join('');
+  $('pl-nav').innerHTML = AppModules.consola.areas.groups.filter(group => allowedItems(group).length).map(group =>
+    `<a class="pl-nav-item" href="${allowedItems(group)[0].path}" data-area="${group.area}" data-on-click="pl-ir">${fmt.icon(group.icon, 18)}<span>${esc(group.title)}</span>${BADGES[group.area] || ''}</a>`).join('');
+}
+// Páginas da área aberta. Com muitas páginas, no telemóvel a lista abre-se a pedido.
+function renderSubnav(route) {
+  const nav = $('pl-subnav');
+  const group = AppModules.consola.areas.groups.find(g => g.area === route.area);
+  const items = group && !st.denied ? allowedItems(group) : [];
+  nav.hidden = items.length < 2;
+  if (nav.hidden) { nav.innerHTML = ''; return; }
+  const many = items.length > 4;
+  nav.setAttribute('aria-label', `Páginas de ${group.title}`);
+  nav.classList.toggle('is-many', many);
+  nav.classList.remove('is-open');
+  const current = items.find(i => i.key === route.key);
+  nav.innerHTML = `${many ? `<button type="button" class="pl-sub-toggle" aria-expanded="false" aria-controls="pl-sub-list" ${AppActions.attrs('click', 'pl-subnav')}><span>${esc(current?.title || group.title)}</span><small>${items.length} páginas</small>${fmt.icon('chevron-down', 18)}</button>` : ''}
+    <div class="pl-sub-list" id="pl-sub-list">${items.map(item => `<a href="${item.path}" data-nav="${item.key}" data-on-click="pl-ir"${item.key === route.key ? ` aria-current="${item.path === route.path ? 'page' : 'true'}"` : ''}>${esc(item.title)}</a>`).join('')}</div>`;
 }
 function mark(route) {
-  document.querySelectorAll('#pl-side [data-nav]').forEach(a => {
-    if (a.dataset.nav === route.key) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  document.querySelectorAll('#pl-side [data-area], #pl-side [data-nav]').forEach(a => {
+    const here = a.dataset.area ? a.dataset.area === route.area : a.dataset.nav === route.key;
+    // «page» na própria página; «true» quando se está noutra página da mesma área.
+    if (here) a.setAttribute('aria-current', a.getAttribute('href') === route.path ? 'page' : 'true'); else a.removeAttribute('aria-current');
   });
-  document.querySelectorAll('#pl-nav details').forEach(el => { if(el.dataset.area===route.area) el.open=true; });
+  renderSubnav(route);
   $('pl-title').textContent = route.title;
   document.title = `${route.title} · Plataforma · Santa Paciência`;
 }
@@ -90,20 +112,18 @@ async function refreshSupportBadge() {
   } catch { setSupportBadge(0); }
 }
 
-// Contador de Tarefas: as minhas tarefas abertas (GET /api/platform/tasks/summary).
-function setTasksBadge(count) {
-  const badge = $('pl-badge-tarefas');
-  if (!badge) return;
+// Contador de Hoje: quantas coisas há para fazer (GET /api/platform/today).
+function setTodayBadge(count) {
+  const el = $('pl-badge-hoje');
+  if (!el) return;
   const n = Number(count) || 0;
-  badge.textContent = n > 99 ? '99+' : String(n);
-  badge.hidden = n < 1;
-  badge.setAttribute('aria-label', `${n} tarefas abertas`);
+  el.textContent = n > 99 ? '99+' : String(n);
+  el.hidden = n < 1;
+  el.setAttribute('aria-label', `${n} por fazer`);
 }
-async function refreshTasksBadge() {
-  try {
-    const payload = await AppModules.core.apiGet('/api/platform/tasks/summary');
-    setTasksBadge(payload?.data?.mine_open);
-  } catch { setTasksBadge(0); }
+async function refreshTodayBadge({ fresh = false } = {}) {
+  try { setTodayBadge((await api.today({ fresh }))?.total); }
+  catch { setTodayBadge(0); }
 }
 
 function show(html) {
@@ -121,11 +141,11 @@ async function load(route) {
   closeDrawer();
   if (st.denied) { showDenied(); return; }
   if (!route.page) { showNotFound(); return; }
-  if (route.area && (!allowedArea(route.area) || !allowedItem(route.key))) { show(`<div class="v2-card"><h3>Esta área não faz parte dos seus cargos</h3><p>Peça a quem tem o cargo Administração para lhe dar acesso.</p></div>`); return; }
+  if (!allowed(route)) { show(`<div class="v2-card"><h3>Esta página não faz parte dos seus cargos</h3><p>Peça a quem tem o cargo Administração para lhe dar acesso.</p></div>`); return; }
   show(loadingHtml);
   const ctx = { host: content(), route, stale: () => token !== st.token };
   if (route.key !== 'suporte' && can('support')) refreshSupportBadge();
-  if (route.key !== 'tarefas') refreshTasksBadge();
+  if (route.page !== 'hoje' && route.page !== 'tarefas') refreshTodayBadge();
   try {
     await AppModules.consola[route.page].render(ctx);
     if (ctx.stale()) return;
@@ -163,7 +183,7 @@ function showDenied() {
 
 function showNotFound() {
   show(`<div class="pl-page"><div class="v2-card pl-notice"><h3>Página não encontrada</h3>
-    <p class="v2-empty">Esta página da consola não existe.</p>${fmt.link('/plataforma', 'Ir para a visão geral', 'btn btn-ghost btn-sm')}</div></div>`);
+    <p class="v2-empty">Esta página da consola não existe.</p>${fmt.link('/plataforma', 'Ir para Hoje', 'btn btn-ghost btn-sm')}</div></div>`);
 }
 
 function showLocked() {
@@ -255,11 +275,16 @@ AppActions.register({
     if (event.defaultPrevented || event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
     const href = el.getAttribute('href') || '';
     if (!href.startsWith('/plataforma')) return undefined;
-    if (href === location.pathname) { closeDrawer(); return false; }
+    if (href === location.pathname + location.search) { closeDrawer(); return false; }
     go(href);
     return false;
   },
   'pl-logout': async () => { await AppModules.core.apiPost('/auth/logout', {}); location.replace('/'); },
+  'pl-subnav': el => {
+    const open = $('pl-subnav').classList.toggle('is-open');
+    el.setAttribute('aria-expanded', String(open));
+    if (open) $('pl-subnav').querySelector('[aria-current]')?.focus();
+  },
   'pl-gaveta': () => (st.drawer ? closeDrawer() : openDrawer()),
   'pl-gaveta-fechar': () => closeDrawer({ focus: true }),
   'pl-recarregar': () => { api.reset(); return load(st.route || match(location.pathname)); },
@@ -272,7 +297,11 @@ AppActions.register({
 // ── Arranque ──
 async function boot() {
   window.addEventListener('popstate', () => load(match(location.pathname)));
-  document.addEventListener('keydown', event => { if (event.key === 'Escape' && st.drawer) closeDrawer({ focus: true }); });
+  document.addEventListener('keydown', event => { if (event.key !== 'Escape') return;
+    if (st.drawer) { closeDrawer({ focus: true }); return; }
+    const toggle = document.querySelector('#pl-subnav.is-open .pl-sub-toggle');
+    if (toggle && toggle.offsetParent) { $('pl-subnav').classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); }
+  });
   mobile.addEventListener('change', () => { st.drawer = false; syncDrawer(); });
   syncDrawer();
   markLook();

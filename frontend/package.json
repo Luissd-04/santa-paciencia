@@ -7,10 +7,11 @@
     "audit": "npm audit --omit=dev --audit-level=high"
   },
   "comment": [
-    "As dependências abaixo não são instaladas: são as versões exatas que a app",
-    "carrega por CDN. Estão declaradas para o npm audit também cobrir o frontend —",
-    "o audit do backend não vê nada disto. O check-source.cjs confirma que as",
-    "versões dos URLs no código são estas.",
+    "As dependências abaixo não são instaladas: são as versões exatas dos ficheiros",
+    "em js/vendor e css/vendor, copiados sem alterações dos pacotes npm com a licença",
+    "ao lado. Estão declaradas para o npm audit também cobrir o frontend — o audit do",
+    "backend não vê nada disto. O check-source.cjs confirma que as versões dos",
+    "ficheiros carregados pelo código são estas e que nada vem de um CDN.",
     "Ficheiros servidos pela própria app, fora do registo npm, ficam em 'vendored':",
     "o pacote 'xlsx' do npm parou na 0.18.5 e não corresponde ao SheetJS usado aqui,",
     "por isso declará-lo daria alertas que não se aplicam a esta versão."
@@ -24,8 +25,9 @@
     "lucide": "1.17.0"
   },
   "vendored": {
+    "css/vendor/fontes/*-6.0.0.css": "Letras Inter, Playfair Display, DM Sans e as da página incorporada (@fontsource e @fontsource-variable 6.0.0, SIL OFL 1.1; licencas/)",
     "js/vendor/xlsx-0.20.3.min.js": "SheetJS Community Edition 0.20.3 (cdn.sheetjs.com)",
-    "css/vendor/flag-icons.min.css": "flag-icons 7.5.0 (cdnjs)",
+    "css/vendor/flag-icons-7.5.0/flag-icons.min.css": "flag-icons 7.5.0 (npm, MIT; só as bandeiras 4x3)",
     "css/vendor/fonts/instrument-sans-1.000-*.ttf": "Instrument Sans 1.000 (SIL OFL 1.1, Google Fonts) — fonte dos PDFs dos documentos"
   }
 }

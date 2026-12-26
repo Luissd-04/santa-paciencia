@@ -25,10 +25,18 @@ router.get('/export', (req, res) => {
   res.set('Content-Disposition', 'attachment; filename="gestao-interna.json"');
   res.json(data);
 });
-router.get('/operations', (_req, res) => ok(res, require('../services/opsStatus').opsStatus('')));
+// Estado do sistema: cada tarefa automática com o seu estado (services/platformToday).
+router.get('/operations', (_req, res) => ok(res, { ...require('../services/opsStatus').opsStatus(''), tasks: require('../services/platformToday').jobs() }));
 
 // Registos por área.
 router.get('/records/:kind', (req, res) => ok(res, service.list(req.user, req.params.kind, req.query)));
+// Todos os resultados dos filtros (não só a página), com o mesmo acesso da lista.
+router.get('/records/:kind/export.csv', (req, res) => {
+  const { text, rows, total } = service.exportCsv(req.user, req.params.kind, req.query, req.ip);
+  res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${req.params.kind}.csv"`,
+    'X-Export-Rows': String(rows), 'X-Export-Total': String(total) });
+  res.send(text);
+});
 router.post('/records/:kind', (req, res) => ok(res, service.save(req.user, req.params.kind, null, req.body), 201));
 router.get('/records/:kind/:id', (req, res) => ok(res, service.get(req.user, req.params.kind, req.params.id)));
 router.put('/records/:kind/:id', (req, res) => ok(res, service.save(req.user, req.params.kind, req.params.id, req.body)));

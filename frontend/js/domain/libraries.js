@@ -5,31 +5,27 @@ AppModules.define('core', {
   loadLibrary: { get: () => loadLibrary },
 });
 
-// Lista fechada de recursos: os URLs nunca vêm de dados introduzidos pelo utilizador.
+// Lista fechada de recursos, todos servidos pela própria app (js/vendor, css/vendor):
+// os URLs nunca vêm de dados introduzidos pelo utilizador.
 const optionalAssets = {
   "chart": {
-    "url": "https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js",
-    "integrity": "sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g"
+    "url": "/js/vendor/chart.js-4.4.0.umd.js"
   },
   "xlsx": {
     "url": "/js/vendor/xlsx-0.20.3.min.js"
   },
   "pdf": {
-    "url": "https://cdnjs.cloudflare.com/ajax/libs/jspdf/4.2.1/jspdf.umd.min.js",
-    "integrity": "sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3"
+    "url": "/js/vendor/jspdf-4.2.1.umd.min.js"
   },
   "pdfTable": {
-    "url": "https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/5.0.8/jspdf.plugin.autotable.min.js",
-    "integrity": "sha384-5jk55M0XWoAw7LyhlXJe19ErOr3doBAPzxw9vahPFbvolqWa2yDk4fhHa2zuYeOa"
+    "url": "/js/vendor/jspdf-autotable-5.0.8.min.js"
   },
   "mapCss": {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
-    "integrity": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H",
+    "url": "/css/vendor/leaflet-1.9.4/leaflet.css",
     "css": true
   },
   "map": {
-    "url": "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
-    "integrity": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH"
+    "url": "/js/vendor/leaflet-1.9.4.js"
   }
 };
 const optionalAssetRequests = new Map();
@@ -47,7 +43,6 @@ function loadOptionalAsset(name) {
     const element = document.createElement(asset.css ? 'link' : 'script');
     if (asset.css) { element.rel = 'stylesheet'; element.href = asset.url; }
     else { element.src = asset.url; element.async = true; }
-    if (asset.integrity) { element.integrity = asset.integrity; element.crossOrigin = 'anonymous'; }
     const timer = setTimeout(() => fail(), 30000);
     const fail = () => {
       clearTimeout(timer); element.onload = null; element.onerror = null; element.remove();

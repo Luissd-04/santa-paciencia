@@ -12,7 +12,7 @@ const LIMIT = 50;
 const ACTIONS = {
   'platform.unlock': 'Consola desbloqueada',
   'platform.unlock_failed': 'Tentativa de desbloqueio falhada',
-  'workspace.create':'Registo interno criado','workspace.update':'Registo interno alterado','workspace.delete':'Registo interno eliminado','workspace.comment':'Comentário interno adicionado','workspace.export':'Gestão interna exportada','workspace.role':'Papel da equipa alterado','workspace.settings':'Configurações internas alteradas','trial.create':'Acesso de teste criado','trial.extend':'Teste prolongado','trial.close':'Teste encerrado','trial.convert':'Teste convertido em cliente','trial.invite':'Convite de teste renovado',
+  'workspace.create':'Registo interno criado','workspace.update':'Registo interno alterado','workspace.delete':'Registo interno eliminado','workspace.comment':'Comentário interno adicionado','workspace.export':'Gestão interna exportada','workspace.export_csv':'Lista exportada em CSV','workspace.role':'Papel da equipa alterado','workspace.settings':'Configurações internas alteradas','trial.create':'Acesso de teste criado','trial.extend':'Teste prolongado','trial.close':'Teste encerrado','trial.convert':'Teste convertido em cliente','trial.invite':'Convite de teste renovado',
   'organization.create': 'Estabelecimento criado',
   'support.delete': 'Pedido eliminado',
   'support.attachment_delete': 'Anexo eliminado',

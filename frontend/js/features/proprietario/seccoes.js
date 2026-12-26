@@ -423,7 +423,7 @@ function aspetoCard() {
     </section>`;
 }
 
-// Carrega a letra da lista no Google Fonts para a pré-visualização.
+// Carrega a letra da lista (alojada na app) para a pré-visualização.
 function loadPreviewFont(name) {
   if (!name || !(site.data.style_options?.fonts || []).concat(site.data?.detected?.values?.font?.family || []).includes(name)) return;
   const id = `prop-aspeto-font-${name.replace(/[^a-z0-9]/gi, '-')}`;
@@ -431,7 +431,8 @@ function loadPreviewFont(name) {
   const link = document.createElement('link');
   link.id = id;
   link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(name).replace(/%20/g, '+')}&display=swap`;
+  // O mesmo nome de ficheiro que services/embedStyle.js usa na página incorporada.
+  link.href = `/css/vendor/fontes/${encodeURIComponent(name.toLowerCase().replace(/ /g, '-'))}-6.0.0.css`;
   document.head.append(link);
 }
 

@@ -10,7 +10,7 @@ const INACTIVE_DAYS = 14;
 
 const PROVIDERS = {
   email_decision: 'Gmail', effects_failed: 'Gmail', calendar_queue: 'Google Calendar',
-  tasks_queue: 'Google Tasks', cancellation_review: 'Pagamentos', siba_deadline: 'SIBA', siba_review: 'SIBA',
+  tasks_queue: 'Google Tasks', cancellation_review: 'Pagamentos', ical_sync: 'Airbnb e Booking.com', siba_deadline: 'SIBA', siba_review: 'SIBA',
 };
 const providerOf = key => PROVIDERS[key] || (key.startsWith('stripe_') ? 'Stripe' : 'Sistema');
 const isInstanceKey = key => key.startsWith('task_') || key === 'disk_low';
@@ -156,6 +156,13 @@ function listOrganizations() {
   return collectAll().orgs.map(o => o.row);
 }
 
+// Saúde desta organização, com os motivos em palavras (platformHealth).
+function healthOf(row) {
+  const health = require('./platformHealth');
+  const found = health.getHealth(new Date(), [row])[0];
+  return found ? { score: found.score, risk: found.risk, at_risk: found.at_risk, reasons: health.reasonsOf(row, found.factors) } : null;
+}
+
 function getOrganization(id) {
   const found = collect(String(id ?? '')).orgs[0];
   if (!found) throw httpError('Organização não encontrada.', 404);
@@ -163,6 +170,14 @@ function getOrganization(id) {
   return {
     ...row,
     problems: problems.map(({ key, title, detail }) => ({ key, title, detail })),
+    // Arranque (ficha da consola). «Calendários»: Google Calendar ou endereço iCal num alojamento.
+    setup: {
+      accommodation: row.accommodations > 0, reservation: hasReservation, gmail: row.integrations.gmail !== 'off',
+      calendars: !!db.prepare(`SELECT 1 WHERE EXISTS(SELECT 1 FROM google_calendar_connections WHERE organization_id = @id)
+        OR EXISTS(SELECT 1 FROM accommodations WHERE organization_id = @id AND (COALESCE(airbnb_ical_url, '') != '' OR COALESCE(booking_ical_url, '') != ''))`).get({ id: row.id }),
+      payments: row.integrations.stripe !== 'off',
+    },
+    health: healthOf(row),
     onboarding: { google: row.integrations.google !== 'off' || row.integrations.gmail !== 'off', accommodation: row.accommodations > 0, reservation: hasReservation },
     notes,
     ...require('./platformAnalytics').organizationInsights(row.id),

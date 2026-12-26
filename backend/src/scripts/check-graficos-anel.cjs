@@ -3,24 +3,13 @@
 // de legenda por segmento, percentagens a somar 100 e cores do anel com
 // contraste ≥ 3:1 no painel escuro. Base descartável, dados inventados.
 //
-// O Chart.js vem da rede (CDN); aqui lê-se de um ficheiro local:
-//   CHART_JS_PATH=/caminho/chart.umd.js node scripts/check-graficos-anel.cjs
-// (ou do pacote `chart.js`, se estiver instalado). Sem ele, o script termina sem testar.
+// O Chart.js é o da própria app (frontend/js/vendor).
 // ANEL_ARTIFACTS_DIR=pasta guarda capturas de ecrã.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { chromium, webkit, expect } = require('@playwright/test');
-
-function chartSource() {
-  for (const candidate of [process.env.CHART_JS_PATH, (() => { try { return require.resolve('chart.js/dist/chart.umd.js'); } catch { return null; } })()]) {
-    if (candidate && fs.existsSync(candidate)) return fs.readFileSync(candidate, 'utf8');
-  }
-  return null;
-}
-const chartJs = chartSource();
-if (!chartJs) { console.log('check-graficos-anel: Chart.js local não encontrado (CHART_JS_PATH); ignorado.'); process.exit(0); }
 
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-anel-'));
 process.chdir(temp);
@@ -64,7 +53,6 @@ async function main() {
   browser = await (process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium).launch({ headless: true });
   const context = await browser.newContext({ serviceWorkers: 'block' });
   await context.route('https://**/*', route => route.abort());
-  await context.addInitScript(chartJs);
   await context.addInitScript(() => { try { sessionStorage.clear(); } catch {} }); // o separador dos relatórios fica guardado na sessão
   await context.addCookies([{ name: auth.SESSION_COOKIE, value: session, url: base }]);
   const page = await context.newPage();

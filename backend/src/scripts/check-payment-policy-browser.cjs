@@ -58,7 +58,7 @@ async function main() {
   page.setDefaultTimeout(10000);
   await page.goto(base, { waitUntil: 'networkidle' });
   await expect(page.locator('#kpi-ativas')).toHaveText('1');
-  assert(!requests.some(url => /xlsx-|jspdf|chart\.umd|leaflet\.(js|css)/.test(url)), 'bibliotecas pesadas carregadas antes de serem usadas');
+  assert(!requests.some(url => /xlsx-|jspdf|chart\.js-|leaflet/.test(url)), 'bibliotecas pesadas carregadas antes de serem usadas');
   assert(!requests.some(url => /\/api\/reservations\?/.test(url)), 'painel carregou lista completa de reservas');
 
   fs.mkdirSync(artifacts,{recursive:true});

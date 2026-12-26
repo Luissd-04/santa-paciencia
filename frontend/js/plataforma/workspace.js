@@ -144,12 +144,13 @@ function filters() {
 function listHtml() {
   const def = st.catalog.definitions[st.ctx.route.kind];
   const rows = st.rows.length ? st.rows.map(recordRow).join('') : fmt.empty('Ainda sem registos para estes filtros.');
-  const finance = st.ctx.route.area === 'finance'
+  const finance = st.ctx.route.dept === 'finance'
     ? '<p class="ws-info">Controlo financeiro interno em euros. Os registos não emitem faturas nem executam cobranças.</p>' : '';
   return `<div class="ws-toolbar">
     <p class="pl-lead">${esc(def.label)} · ${fmt.num(st.total)} registos</p>
     ${def.writable ? `<button class="btn btn-primary" type="button" ${AppActions.attrs('click', 'ws-new')}>Novo registo</button>` : ''}
-    <button class="btn btn-ghost" type="button" ${AppActions.attrs('click', 'ws-csv')}>Exportar página CSV</button>
+    <button class="btn btn-ghost" type="button" ${AppActions.attrs('click', 'ws-csv')}>Exportar CSV</button>
+    <span class="pl-msg" id="ws-csv-status" role="status"></span>
   </div>
   ${finance}
   ${filters()}
@@ -466,14 +467,33 @@ const dashboard = {
     if (!await prepare(ctx)) return;
     const data = await get('/summary?' + values());
     if (ctx.stale()) return;
-    shell(summaryHtml(data, ctx.route.area));
+    shell(summaryHtml(data, ctx.route.dept));
   },
 };
 
-function taskStatus(t) {
-  const failed = t.last_error_at && (!t.last_ok_at || t.last_error_at > t.last_ok_at);
-  const label = t.running ? 'Em execução' : failed ? 'Com falha' : t.last_ok_at ? 'Última execução concluída' : 'A aguardar';
-  return fmt.chip(failed ? 'bad' : 'neutral', label);
+// Estado de cada tarefa automática (services/platformToday.js). O último
+// resultado fica na base: depois de um reinício continua a ver-se quando correu.
+const JOB_STATES = {
+  ok: ['ok', 'A correr'],
+  running: ['info', 'Em execução'],
+  failing: ['bad', 'Com falha'],
+  late: ['warn', 'Atrasada'],
+  waiting: ['neutral', 'Por correr desde o arranque'],
+  never: ['neutral', 'Ainda sem execuções'],
+};
+
+function jobHtml(job) {
+  const [tone, label] = JOB_STATES[job.state] || JOB_STATES.never;
+  const lines = [];
+  if (job.last_ok_at) lines.push(`Última execução com sucesso: ${fmt.dateTime(job.last_ok_at)} (${fmt.relativo(job.last_ok_at)})${job.since_boot ? '' : ', antes do último arranque'}`);
+  else if (job.last_started_at) lines.push(`Última tentativa: ${fmt.dateTime(job.last_started_at)}`);
+  else lines.push('Nunca correu neste servidor.');
+  if (job.state === 'failing') lines.push(`Falhou ${fmt.relativo(job.last_error_at)}: ${job.last_error || 'sem detalhe'}`);
+  if (job.next_run_at) lines.push(`Próxima: ${fmt.dateTime(job.next_run_at)}`);
+  return `<div class="ws-row" data-job="${esc(job.name)}">
+    <div class="ws-row-main"><b>${esc(job.label || job.name)}</b>${lines.map(line => `<p class="pl-muted">${esc(line)}</p>`).join('')}</div>
+    ${fmt.chip(tone, label)}
+  </div>`;
 }
 
 const operations = {
@@ -481,21 +501,17 @@ const operations = {
     st.ctx = ctx;
     const data = await get('/operations');
     if (ctx.stale()) return;
-    const tasks = data.tasks.map(t => `<div class="ws-row">
-      <div class="ws-row-main"><b>${esc(t.label || t.name)}</b><p class="pl-muted">${esc(t.last_finished_at || t.last_run_at || 'Ainda sem execução registada')}</p></div>
-      ${taskStatus(t)}
-    </div>`).join('');
+    const order = { failing: 0, late: 1, never: 2, waiting: 3, running: 4, ok: 5 };
+    const tasks = [...data.tasks].sort((a, b) => order[a.state] - order[b.state]);
+    const failing = tasks.filter(t => t.state === 'failing').length;
     shell(`<div class="ws-kpis">
       ${kpi('Tempo em funcionamento', fmt.duration(data.process.uptime_seconds))}
       ${kpi('Base de dados', fmt.bytes(data.storage.database_bytes))}
       ${kpi('Espaço livre', data.storage.disk ? fmt.bytes(data.storage.disk.free_bytes) : 'Sem informação')}
     </div>
-    <section class="v2-card v2-dense"><h3>Tarefas automáticas do servidor</h3>${tasks}</section>
-    <div class="ws-tabs">
-      ${link('/plataforma/incidentes', 'Incidentes e integrações')}
-      ${link('/plataforma/operacoes/manutencoes', 'Manutenções')}
-      ${AppModules.consola.canManage ? link('/plataforma/operacoes/exportacoes', 'Exportação interna') : ''}
-    </div>`);
+    <section class="v2-card v2-dense"><div class="v2-card-h"><h3>Tarefas automáticas do servidor</h3>
+      ${failing ? fmt.chip('bad', `${failing} com falha`) : tasks.every(t => t.state === 'never') ? fmt.chip('neutral', 'Ainda sem execuções') : fmt.chip('ok', 'Sem falhas')}</div>
+      ${tasks.map(jobHtml).join('')}</section>`);
   },
 };
 
@@ -651,28 +667,35 @@ async function comment(form, id) {
   }
 }
 
-function csv() {
-  const head = ['Título', 'Estado', 'Cliente', 'Responsável', 'Valor EUR', 'Atualizado'];
-  const rows = [head, ...st.rows.map(r => [
-    r.title,
-    st.catalog.definitions[r.kind].states[r.status],
-    r.organization?.name || '',
-    r.assignee?.name || '',
-    r.data.amount_cents == null ? '' : (r.data.amount_cents / 100).toFixed(2),
-    r.updated_at,
-  ])];
-  // Células que começam por = + - @ são prefixadas para não virarem fórmulas.
-  const encode = value => {
-    const s = String(value ?? '');
-    return '"' + (/^(?:\s*[=+\-@]|[\t\r])/.test(s) ? "'" : '') + s.replaceAll('"', '""') + '"';
-  };
-  const text = '﻿' + rows.map(r => r.map(encode).join(';')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = st.ctx.route.kind + '-pagina-' + (st.page + 1) + '.csv';
-  a.click();
-  URL.revokeObjectURL(url);
+// Todos os resultados dos filtros atuais, feitos no servidor. O resultado (ou o
+// aviso de que passou do limite) fica escrito junto do botão.
+async function csv(button) {
+  const ctx = st.ctx;
+  const query = values();
+  query.delete('page');
+  if (ctx.route.preset) query.set('direction', ctx.route.preset);
+  const status = document.getElementById('ws-csv-status');
+  const say = (text, bad = false) => { if (status) { status.textContent = text; status.className = `pl-msg${bad ? ' is-bad' : ''}`; } };
+  button.disabled = true;
+  say('A exportar…');
+  try {
+    const res = await fetch(`${core().API_BASE}${BASE}/records/${ctx.route.kind}/export.csv?${query}`, { credentials: 'include' });
+    if (!res.ok) throw Object.assign(new Error('export'), { status: res.status, payload: await res.json().catch(() => null) });
+    const rows = Number(res.headers.get('X-Export-Rows')) || 0;
+    const total = Number(res.headers.get('X-Export-Total')) || rows;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${ctx.route.path.split('/').pop()}-${new Date().toLocaleDateString('sv-SE')}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (total > rows) say(`Exportados ${fmt.num(rows)} de ${fmt.num(total)} registos: é o limite por ficheiro. Use os filtros para exportar os restantes.`, true);
+    else say(`${fmt.num(rows)} ${rows === 1 ? 'registo exportado' : 'registos exportados'}.`);
+  } catch (error) {
+    if (!ctx.stale() && !fail(error)) say(error?.payload?.error || 'Não foi possível exportar. Tente novamente.', true);
+  } finally {
+    button.disabled = false;
+  }
 }
 
 AppModules.define('consola', {
@@ -694,7 +717,7 @@ AppActions.register({
     document.getElementById('ws-editor').innerHTML = '';
   },
   'ws-task': (el, event, [id]) => task(id),
-  'ws-csv': () => csv(),
+  'ws-csv': el => csv(el),
   'ws-page': (el, event, [delta]) => {
     const query = values();
     query.set('page', String(Math.max(0, st.page + Number(delta))));

@@ -4,7 +4,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { chromium, expect } = require('@playwright/test');
-const { serveCdnLibraries } = require('../test-support/cdn-libs.cjs');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-browser-'));
 const previous = process.cwd();
 process.chdir(temp);
@@ -112,8 +111,6 @@ async function main() {
       if (event.violatedDirective.startsWith('script-src')) window.__scriptViolations.push(event.violatedDirective);
     });
   });
-  // CDN (jsPDF, Chart.js, Leaflet) a partir do disco quando existir: sem rede o teste não depende dela.
-  await serveCdnLibraries(context, process.env.FRONTEND_PATH);
   await context.addCookies([{ name: auth.SESSION_COOKIE, value: session, url: base }]);
   const page = await context.newPage();
   const errors = [], requests = [];
@@ -122,7 +119,7 @@ async function main() {
   page.setDefaultTimeout(10000);
   await page.goto(base, { waitUntil: 'networkidle' });
   await expect(page.locator('#kpi-ativas')).toHaveText('123');
-  assert(!requests.some(url => /xlsx-|jspdf|chart\.umd|leaflet\.(js|css)/.test(url)), 'bibliotecas pesadas carregadas antes de serem usadas');
+  assert(!requests.some(url => /xlsx-|jspdf|chart\.js-|leaflet/.test(url)), 'bibliotecas pesadas carregadas antes de serem usadas');
   assert(!requests.some(url => /\/api\/reservations\?/.test(url)), 'painel carregou lista completa de reservas');
 
   // ── Módulos por vista ────────────────────────────────────────────────────

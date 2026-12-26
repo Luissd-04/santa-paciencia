@@ -237,9 +237,10 @@ por organização. Stripe liga uma conta a uma única organização
 (`STRIPE_ORGANIZATION_ID`). A leitura automática de talões envia a fotografia
 à API da Anthropic (`ANTHROPIC_API_KEY`); sem chave a funcionalidade fica
 indisponível. Turnstile depende das chaves e hostnames configurados. As
-bibliotecas visuais do frontend são carregadas por versões declaradas e
-auditadas, algumas a partir de CDN; a CSP e o service worker têm de ser revistos
-sempre que um novo domínio externo for introduzido.
+bibliotecas e as letras do frontend são servidas pela própria app
+(`frontend/js/vendor`, `frontend/css/vendor`), em versões declaradas e auditadas
+em `frontend/package.json`; só os mapas (OpenStreetMap) e o Turnstile vêm de fora.
+A CSP tem de ser revista sempre que um novo domínio externo for introduzido.
 
 ## Decisões a preservar
 

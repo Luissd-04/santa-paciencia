@@ -75,12 +75,10 @@ Critérios de conclusão:
 
 ## P1 — segurança
 
-### Restringir a CSP aos ficheiros realmente usados
+### Retirar os estilos inline da CSP
 
-`script-src` autoriza os domínios inteiros `unpkg.com`, `cdn.jsdelivr.net` e
-`cdnjs.cloudflare.com`. Qualquer pacote público nesses CDN passa a ser
-executável se surgir uma injeção de HTML. Alojar localmente (como já acontece
-com SheetJS e flag-icons) ou limitar a CSP aos caminhos exatos com versão.
+As bibliotecas e as letras são servidas pela app (`frontend/js/vendor` e
+`frontend/css/vendor`): `script-src` só autoriza a própria origem e o Turnstile.
 Migrar os estilos inline antes de remover `'unsafe-inline'` de `style-src`.
 
 ### Origem CORS de produção vem do código
