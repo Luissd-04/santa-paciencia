@@ -88,10 +88,11 @@ async function create(req, res, next) {
     const pricing = priceCreate(organizationId, req.body);
     const { accommodation, totals, finalTotal, priceEdited, voucherDiscount } = pricing;
 
-    // Disponibilidade (anti double-booking), incluindo bloqueios manuais.
+    // Disponibilidade (anti double-booking), incluindo bloqueios. Com o canal da
+    // plataforma, pode registar-se aqui a reserva que um bloqueio importado representa.
     if (!importCancelled) {
-      assertAvailable(organizationId, accommodation_id, totals.checkIn, totals.checkOut, null);
-      validateExtraUnits(organizationId, extraUnits, accommodation_id, totals.checkIn, totals.checkOut, null);
+      assertAvailable(organizationId, accommodation_id, totals.checkIn, totals.checkOut, null, undefined, channel);
+      validateExtraUnits(organizationId, extraUnits, accommodation_id, totals.checkIn, totals.checkOut, null, channel);
     }
 
     // Voucher inválido ou esgotado: recusar em vez de criar sem desconto.
@@ -187,7 +188,7 @@ async function update(req, res, next) {
     // Cancelar nunca deve falhar por disponibilidade — saltar as verificações.
     if (!cancelling) {
       // Disponibilidade (excluir a própria reserva), incluindo bloqueios manuais.
-      assertAvailable(organizationId, newAccommodationId, totals.checkIn, totals.checkOut, req.params.id);
+      assertAvailable(organizationId, newAccommodationId, totals.checkIn, totals.checkOut, req.params.id, undefined, channel || existing.channel);
 
       // Multi-suite: verificar também os quartos adicionais (não só a suite
       // principal) — sem isto seria possível fazer double-booking de um quarto
@@ -196,12 +197,12 @@ async function update(req, res, next) {
         for (const item of accommodations_data) {
           if (!item?.accommodation_id || item.accommodation_id === newAccommodationId) continue;
           assertAvailable(organizationId, item.accommodation_id, totals.checkIn, totals.checkOut, req.params.id,
-            `O alojamento adicional "${item.name || item.accommodation_id}"`);
+            `O alojamento adicional "${item.name || item.accommodation_id}"`, channel || existing.channel);
         }
       }
     }
 
-    if (!cancelling) validateExtraUnits(organizationId, accommodations_data ?? safeJson(existing.accommodations_data, []), newAccommodationId, totals.checkIn, totals.checkOut, req.params.id);
+    if (!cancelling) validateExtraUnits(organizationId, accommodations_data ?? safeJson(existing.accommodations_data, []), newAccommodationId, totals.checkIn, totals.checkOut, req.params.id, channel || existing.channel);
 
     // Actualizar dados do hóspede se fornecidos
     if (guest) {

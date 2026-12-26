@@ -161,6 +161,7 @@ function prepareImport(payload, organizationId) {
     tables[table] = rows.map(input => {
       if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).some(key => !columns.has(key))) throw new Error(`Colunas inválidas: ${table}.`);
       const row = { ...input, organization_id: organizationId };
+      if (table === 'accommodation_blocks' && ![undefined, 'manual', 'airbnb', 'booking'].includes(row.source)) throw new Error('Origem de bloqueio inválida.');
       if (table === 'reservations' && input.payment_policy_json && input.organization_id !== organizationId) {
         throw new Error('Políticas e autorizações de pagamento não podem ser transferidas entre organizações.');
       }
@@ -278,10 +279,20 @@ function restoreData(tables, organizationId) {
       if (!restored || fields.some(key => (restored[key] ?? null) !== r[key])) throw new Error('O backup alteraria políticas, cobranças ou reembolsos agendados. Use um backup atualizado.');
     }
     db.pragma('defer_foreign_keys = ON');
+    // Calendários iCal: o endereço que as plataformas leem (credencial) e o
+    // estado da importação não vão no backup, mas têm de sobreviver ao restauro.
+    // Sem eles as plataformas deixavam de receber as datas ocupadas.
+    const calendars = ['ical_exports', 'ical_feeds'].map(table => [table, db.prepare(`SELECT * FROM ${table} WHERE organization_id = ?`).all(organizationId)]);
     for (const table of [...TABLES].reverse()) db.prepare(`DELETE FROM ${table} WHERE organization_id = ?`).run(organizationId);
     for (const table of TABLES) for (const row of tables[table]) {
       const cols = Object.keys(row);
       db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...cols.map(col => row[col] ?? null));
+    }
+    const restoredUnits = new Set(tables.accommodations.map(row => row.id));
+    for (const [table, rows] of calendars) for (const row of rows) {
+      if (!restoredUnits.has(row.accommodation_id)) continue;
+      const cols = Object.keys(row);
+      db.prepare(`INSERT INTO ${table} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`).run(...Object.values(row));
     }
     if (tables.support_tickets) restoreSupport(tables, organizationId);
     // Só os campos da empresa e marca; nome, slug, estado e pacote ficam.

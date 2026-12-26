@@ -44,6 +44,7 @@ function isExternalOperation(method, path) {
   return /^\/auth\/(?:google|email)/.test(path)
     || path === '/api/expenses/scan-receipt'
     || /^\/api\/backup\/import(?:\/|$)/.test(path)
+    || /^\/api\/accommodations\/[^/]+\/ical\/sync\/?$/.test(path)
     || (writing && /^\/api\/(?:push|tasks)(?:\/|$)/.test(path));
 }
 

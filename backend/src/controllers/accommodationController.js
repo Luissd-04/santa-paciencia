@@ -34,6 +34,7 @@ const ACCOMMODATION_TEXT_LIMITS = Object.freeze({
   airbnb_ical_url: 4096, booking_ical_url: 4096,
 });
 const guestInfo = require('../services/accommodationGuestInfo');
+const icalUrls = require('../services/icalUrls');
 const FORBIDDEN_TEXT_CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/;
 
 function validateTextPayload(body, limits = ACCOMMODATION_TEXT_LIMITS) {
@@ -329,8 +330,11 @@ function update(req, res) {
   } = req.body;
   const normalizedName = name === undefined ? undefined : String(name || '').trim();
   if (name !== undefined && !normalizedName) return res.status(400).json({ error: 'Nome obrigatório' });
-  const airbnbIcalUrl = normalizeIcalUrl(req.body.airbnb_ical_url);
-  const bookingIcalUrl = normalizeIcalUrl(req.body.booking_ical_url);
+  let airbnbIcalUrl, bookingIcalUrl;
+  try {
+    airbnbIcalUrl = icalUrls.normalizeForSave('airbnb', req.body.airbnb_ical_url, existing.airbnb_ical_url);
+    bookingIcalUrl = icalUrls.normalizeForSave('booking', req.body.booking_ical_url, existing.booking_ical_url);
+  } catch (error) { return res.status(error.status || 400).json({ error: error.message }); }
 
   // Resolve effective parent_id (explicit set, keep existing, or null to unlink)
   const effectiveParentId = parent_id !== undefined ? (parent_id || null) : existing.parent_id;
@@ -476,6 +480,10 @@ function update(req, res) {
     );
 
   guestInfo.save(req.user.organization_id, id, req.body, { hasParent });
+  require('../services/icalSync').urlsChanged(req.user.organization_id, id, existing, {
+    airbnb_ical_url: req.body.airbnb_ical_url !== undefined ? airbnbIcalUrl : existing.airbnb_ical_url,
+    booking_ical_url: req.body.booking_ical_url !== undefined ? bookingIcalUrl : existing.booking_ical_url,
+  });
   const resolved = getResolvedAccommodationsForOrg(req.user.organization_id).find(a => a.id === id);
   res.json({ success: true, data: resolved });
 
@@ -528,13 +536,6 @@ function parseJson(a) {
   };
 }
 const { safeJson } = require('../services/json');
-
-function normalizeIcalUrl(value) {
-  const url = String(value || '').trim();
-  if (!url) return null;
-  if (!/^https?:\/\//i.test(url)) return null;
-  return url;
-}
 
 function normalizeExtraOccupancyOptions(value, legacy = {}) {
   let options = [];
@@ -693,6 +694,7 @@ function bulkCreatePricingPeriods(req, res) {
 const { getAccommodationScope } = require('../services/availabilityRules');
 
 const { addDays } = require('../services/dates');
+const { assertManual, MATCHED_SQL } = require('../services/accommodationBlockService');
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -710,6 +712,13 @@ function reservationOverlaps(organizationId, accommodationId, checkIn, checkOut)
   `).get(organizationId, checkOut, checkIn, ...ids) || null;
 }
 
+// Dos importados do Airbnb e do Booking.com só se mostram os que acrescentam
+// alguma coisa: não os ecos, nem os que repetem uma reserva já registada ou um
+// bloqueio que veio da outra plataforma.
+const VISIBLE_BLOCK_SQL = `(b.source = 'manual' OR (b.sync_state != 'echo' AND NOT ${MATCHED_SQL}
+  AND NOT (b.sync_state = 'held' AND EXISTS (SELECT 1 FROM accommodation_blocks o WHERE o.accommodation_id = b.accommodation_id
+    AND o.sync_state = 'block' AND o.id != b.id AND o.start_date <= b.start_date AND o.end_date >= b.end_date))))`;
+
 function serializeBlock(row) {
   return {
     id: row.id,
@@ -719,6 +728,8 @@ function serializeBlock(row) {
     end_date: addDays(row.end_date, -1), // devolver dia final inclusivo
     reason: row.reason || null,
     created_at: row.created_at,
+    source: row.source, // 'manual', 'airbnb' ou 'booking'
+    imported: row.source !== 'manual',
   };
 }
 
@@ -730,7 +741,7 @@ function listBlocks(req, res) {
     SELECT b.*, a.name AS accommodation_name
     FROM accommodation_blocks b
     LEFT JOIN accommodations a ON a.id = b.accommodation_id
-    WHERE b.organization_id = ?
+    WHERE b.organization_id = ? AND ${VISIBLE_BLOCK_SQL}
   `;
   const params = [organizationId];
   if (from) { query += ' AND b.end_date > ?'; params.push(from); }
@@ -782,6 +793,7 @@ function updateBlock(req, res) {
   const { blockId } = req.params;
   const existing = db.prepare('SELECT * FROM accommodation_blocks WHERE id = ? AND organization_id = ?').get(blockId, organizationId);
   if (!existing) return res.status(404).json({ error: 'Bloqueio não encontrado' });
+  assertManual(existing);
 
   const { start_date, end_date, reason } = req.body;
   if (!ISO_DATE.test(start_date || '') || !ISO_DATE.test(end_date || '')) {
@@ -814,8 +826,9 @@ function updateBlock(req, res) {
 function deleteBlock(req, res) {
   const organizationId = req.user.organization_id;
   const { blockId } = req.params;
-  const existing = db.prepare('SELECT id FROM accommodation_blocks WHERE id = ? AND organization_id = ?').get(blockId, organizationId);
+  const existing = db.prepare('SELECT id, source FROM accommodation_blocks WHERE id = ? AND organization_id = ?').get(blockId, organizationId);
   if (!existing) return res.status(404).json({ error: 'Bloqueio não encontrado' });
+  assertManual(existing);
   db.prepare('DELETE FROM accommodation_blocks WHERE id = ? AND organization_id = ?').run(blockId, organizationId);
   res.json({ success: true });
 }

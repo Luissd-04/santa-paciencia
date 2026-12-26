@@ -109,7 +109,7 @@ async function createCheckout(token, consent = {}) {
       if (active.snapshot !== snapshot(r)) fail('A reserva foi alterada. Contacte o alojamento.');
       return active;
     }
-    if (findConflict(r.organization_id, r.accommodation_id, r.check_in, r.check_out, r.id)) fail('O alojamento já não está disponível. Contacte o alojamento.');
+    if (findConflict(r.organization_id, r.accommodation_id, r.check_in, r.check_out, r.id, { strict: true })) fail('O alojamento já não está disponível. Contacte o alojamento.');
     if (r.payment_policy_json && consent.key !== policy.consentKey(r)) fail('O valor ou as condições foram atualizados. Reveja a reserva antes de pagar.', 409);
     if (r.payment_policy_json && !r.policy_accepted_at) {
       if (consent.accepted !== true || consent.key !== policy.consentKey(r)) fail('Leia e aceite as condições atualizadas da reserva.', 400);

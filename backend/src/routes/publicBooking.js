@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/publicBookingController');
 const {
-  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter,
+  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter, icalExportLimiter,
 } = require('../middleware/rateLimiter');
 
 // Demonstrações e testes terminados não têm páginas públicas (services/orgPolicy.js).
@@ -25,6 +25,7 @@ router.param('token', (req, res, next, token) => {
   if (rows.some(row => !require('../services/orgPolicy').publicPagesAllowed(row.organization_id))) return hidePublicPage(res);
   next();
 });
+router.get('/ical/:file', icalExportLimiter, require('../controllers/icalController').publicCalendar);
 router.get('/booking/:slug', ctrl.getLanding);
 router.get('/booking/:slug/availability', ctrl.getAvailability);
 router.get('/booking/:slug/voucher', voucherLimiter, ctrl.validatePublicVoucher);

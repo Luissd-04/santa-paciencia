@@ -166,7 +166,20 @@ const supportMessageLimiter = rateLimit({
   keyGenerator: req => `suporte-mensagem:${req.user.id}`,
   message: { success: false, error: 'Enviou demasiadas mensagens de suporte. Tente novamente dentro de uma hora.' },
 });
+// Importar já os calendários de um alojamento: pedidos às plataformas, por organização.
+const icalSyncLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => `ical-importar:${req.user.organization_id}`,
+  message: { success: false, error: 'Demasiadas sincronizações seguidas. Tente novamente dentro de alguns minutos.' },
+});
+// Calendário lido pelas plataformas: por endereço (o teto geral por IP também
+// conta). As plataformas leem de hora a hora ou menos.
+const icalExportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false,
+  keyGenerator: req => `ical-ler:${require('crypto').createHash('sha256').update(String(req.params.file)).digest('hex')}`,
+  message: { success: false, error: 'Demasiados pedidos. Tente novamente mais tarde.' },
+});
 module.exports = {
-  geocodeLimiter, supportTicketLimiter, supportMessageLimiter, telemetryLimiter, platformUnlockLimiter, sensitiveAccountLimiter, receiptLimiter, loginLimiter, loginAccountLimiter, consumeAccountAttempt, refundAccountAttempt, ACCOUNT_LOGIN_MESSAGE, publicApiLimiter, publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter,
+  icalSyncLimiter, icalExportLimiter, geocodeLimiter, supportTicketLimiter, supportMessageLimiter, telemetryLimiter, platformUnlockLimiter, sensitiveAccountLimiter, receiptLimiter, loginLimiter, loginAccountLimiter, consumeAccountAttempt, refundAccountAttempt, ACCOUNT_LOGIN_MESSAGE, publicApiLimiter, publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter,
   preCheckinSubmitLimiter, forgotPasswordLimiter, oauthCallbackLimiter,
 };

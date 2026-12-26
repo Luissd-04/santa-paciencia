@@ -3,7 +3,8 @@
 // Não recebe credenciais, valores em dinheiro nem dados de identificação.
 
 // Credenciais: tokens das páginas públicas e links iCal (abrem o calendário).
-const CREDENTIALS = ['public_token', 'precheckin_token', 'pre_checkin_url', 'public_url', 'airbnb_ical_url', 'booking_ical_url'];
+const CREDENTIALS = ['public_token', 'precheckin_token', 'pre_checkin_url', 'public_url', 'airbnb_ical_url', 'booking_ical_url',
+  'ical_export_urls'];
 
 const MONEY = ['total_amount', 'amount_paid', 'total_spent', 'nightly_prices', 'standard_total', 'standard_nightly_prices', 'payments',
   'paid', 'paid_at', 'missing', 'online_payment_status', 'can_pay_online', 'pays_in_full', 'deposit_amount', 'deposit_deadline',

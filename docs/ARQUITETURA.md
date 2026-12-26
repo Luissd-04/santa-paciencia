@@ -106,6 +106,7 @@ e correm pelo executor único (`services/taskRunner.js`):
 | `google_tasks` | 1 min | Alterações do Google Tasks desde a última pergunta; completa de hora a hora |
 | `google_calendar` | 1 min | Repetições pendentes do Google Calendar |
 | `email` | 1 h | Emails pela estadia na hora: emite `email.due` |
+| `ical_sync` | 30 min | Importa os calendários do Airbnb e do Booking.com |
 | `daily_summary` | 15 min | Resumo diário por push, uma vez por dia |
 | `platform_stats` | 1 h | Totais diários por organização para a consola da plataforma (hoje e ontem); apaga o que tem mais de 400 dias |
 
@@ -115,6 +116,31 @@ saltam a passagem. O resultado (início, fim, êxito, erro, salto, duração) fi
 em `scheduled_task_runs` e aparece em Definições → Base de dados → «Estado do
 sistema» (proprietário; `GET /api/ops/status`, campo `tasks`). Em `SIGTERM` e
 `SIGINT` o executor para os temporizadores e espera até 10 s pelas tarefas a meio.
+
+## Calendários do Airbnb e do Booking.com (iCal)
+
+Importação (`services/icalSync.js`, com `icalUrls.js` e `icalParser.js`): cada
+evento passa a uma linha de `accommodation_blocks` com `source` da plataforma,
+por isso toda a disponibilidade passa a contar com ele
+(`accommodationBlockService`). Nunca cria reservas nem hóspedes e do evento só
+guarda datas e identificador. Só um calendário lido por inteiro altera
+bloqueios; o estado de cada ligação fica em `ical_feeds`.
+
+- `sync_state = 'block'` ocupa; `'echo'` é a plataforma a devolver datas que leu
+  daqui (não ocupa nem aparece); `'held'` repete o que veio da outra plataforma
+  (ocupa, mas não volta a ser exportado). Sem isto, duas plataformas ligadas
+  mantinham datas fechadas para sempre;
+- um evento igual a uma reserva registada (unidade, canal e datas) não aparece
+  nem conta como conflito. Os outros que coincidem com uma reserva ativa dão
+  «Possível reserva dupla» no sino, calculado na hora (`icalSync.conflicts`);
+- o endereço é uma credencial: só https e domínios oficiais, revalidados em cada
+  redirecionamento, e nunca vai para erros nem registos.
+
+Exportação (`services/icalExport.js`): `GET /api/public/ical/<token>.ics`, com
+`?para=airbnb|booking` para não devolver à plataforma o que veio dela. O token
+vive em `ical_exports`, fora de `accommodations`, para não seguir nas respostas
+nem no backup da organização; o restauro conserva-o. Uma conta suspensa responde
+503 e nunca um calendário vazio, que abriria as datas nas plataformas.
 
 ## Avisos em direto
 

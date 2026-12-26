@@ -145,6 +145,9 @@ commit (`032339b`), por ordem:
   `reservation_create_intents`, `guests.anonymized_at`, `manual_payment_intents`,
   `email_deliveries`, `oauth_states`, `email_changes`.
 
+Depois desse bloco: `20261226_ical_sync` — colunas de origem em
+`accommodation_blocks` e tabelas `ical_feeds` e `ical_exports` (aditiva).
+
 Anteriores: `20260920_google_task_cleanup_queue`, `20261001_google_task_bidirectional`,
 `20261001_voucher_redemptions`, `20261005_stripe_payments` e seguintes.
 
@@ -283,6 +286,22 @@ alertas).
 Os logs atuais são de processo e ainda não constituem uma solução completa de
 observabilidade. A adoção de logs estruturados e alertas está priorizada em
 [Melhorias técnicas](MELHORIAS.md).
+
+## Calendários do Airbnb e do Booking.com
+
+- Corre de 30 em 30 minutos (`ICAL_SYNC_INTERVAL_MS`, mínimo 5 min). O servidor
+  precisa de saída HTTPS para `*.airbnb.*` e `*.booking.com`.
+- `GET /api/ops/status`, campo `ical.failing_over_6h`: ligações sem importar há
+  mais de 6 horas; também avisam o proprietário e os gestores. O motivo está em
+  `GET /api/accommodations/:id/ical`. O mais comum é o endereço ter sido
+  substituído na plataforma: copiá-lo de novo para a ficha do alojamento.
+- Trocar ou desligar o endereço exportado deixa as plataformas sem as datas
+  daqui: colar logo o novo em cada uma.
+- As plataformas leem o calendário quando entendem (podem passar horas). O iCal
+  reduz o risco de reserva dupla, não o elimina.
+- Reverter o código para antes desta versão: os bloqueios importados passam a
+  parecer da equipa e deixam de se atualizar. Apagar antes de reverter:
+  `DELETE FROM accommodation_blocks WHERE source != 'manual'`.
 
 ## Auditoria de ações sensíveis
 

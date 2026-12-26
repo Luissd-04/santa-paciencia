@@ -47,6 +47,10 @@ function problems(status) {
     add('tasks_queue', 'Google Tasks por limpar',
       `${plural(tasks.n, 'tarefa antiga continua', 'tarefas antigas continuam')} no Google Tasks há mais de 6 horas.`);
   }
+  if (status.ical?.failing_over_6h > 0) {
+    add('ical_sync', 'Calendários externos por sincronizar',
+      `${plural(status.ical.failing_over_6h, 'calendário do Airbnb ou do Booking.com não é importado', 'calendários do Airbnb ou do Booking.com não são importados')} há mais de 6 horas. Confirme o endereço na ficha do alojamento: sem ele pode haver reservas duplas.`);
+  }
   const payments = status.payments || {};
   if (payments.stripe_stuck_over_1h > 0) {
     add('stripe_stuck', 'Pagamentos Stripe parados',

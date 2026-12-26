@@ -2,6 +2,8 @@ const router = require('express').Router();
 const express = require('express');
 const ctrl = require('../controllers/accommodationController');
 const requireRole = require('../middleware/requireRole');
+const ical = require('../controllers/icalController');
+const { icalSyncLimiter } = require('../middleware/rateLimiter');
 
 const uploadParser = express.json({ limit: '15mb' });
 
@@ -36,5 +38,12 @@ router.post('/:id/pricing-periods/bulk',        ctrl.bulkCreatePricingPeriods);
 router.put('/:id/pricing-periods/:periodId',    ctrl.updatePricingPeriod);
 router.delete('/:id/pricing-periods/:periodId', ctrl.deletePricingPeriod);
 router.post('/:id/blocks',          ctrl.createBlock);
+// Calendários do Airbnb e do Booking.com (importar e exportar).
+router.get('/:id/ical',             ical.status);
+router.post('/:id/ical/sync',       icalSyncLimiter, ical.sync);
+router.post('/:id/ical/export',     ical.enableExport);
+router.post('/:id/ical/export/rotate', ical.rotateExport);
+router.delete('/:id/ical/export',   ical.disableExport);
+router.post('/:id/ical/conflicts/ignore', ical.ignoreConflict);
 
 module.exports = router;

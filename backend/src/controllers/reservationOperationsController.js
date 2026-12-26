@@ -311,6 +311,10 @@ function getNotifications(req, res, next) {
         else if (!cancellation && r.check_in <= today && isUnderpaid(r.amount_paid, r.total_amount) && r.status !== 'cancelada') title = 'Pagamento em falta na chegada ou após a estadia';
         if (title) notifications.push({ type: 'payment_review', priority: 'high', icon: 'circle-alert', title, subtitle: `Reserva ${r.id} · verifique os movimentos antes de cobrar ou reembolsar`, reservation_id: r.id });
       }
+      // Eventos importados do Airbnb ou do Booking.com em cima de uma reserva daqui.
+      for (const c of require('../services/icalSync').conflicts(orgId)) notifications.push({ type: 'double_booking', priority: 'high', icon: 'circle-alert', title: 'Possível reserva dupla',
+        subtitle: `${c.accommodation_name} · ${require('../services/dates').shortRange(c.start_date, c.end_date)} · o ${require('../config/channels').channelLabel(c.platform)} tem estas datas ocupadas e coincidem com a reserva de ${c.guest_name || 'hóspede'}. Confirme nas duas plataformas.`,
+        reservation_id: c.reservation_id, event_id: c.block_id, accommodation_id: c.accommodation_id });
       // Reservas canceladas com dinheiro por reembolsar ou reter, e pagamentos online a rever.
       const moneyAttention = require('../services/cancelledMoney').attention(orgId);
       for (const r of moneyAttention.cancelledWithMoney) notifications.push({ type: 'cancelled_money', priority: 'high', icon: 'undo-2', title: 'Cancelada com dinheiro por tratar',
