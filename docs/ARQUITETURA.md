@@ -142,6 +142,12 @@ vive em `ical_exports`, fora de `accommodations`, para não seguir nas respostas
 nem no backup da organização; o restauro conserva-o. Uma conta suspensa responde
 503 e nunca um calendário vazio, que abriria as datas nas plataformas.
 
+Ecrãs: cartão «Calendários ligados» na ficha do alojamento
+(`features/alojamentos/calendarios-ligados.js`); no calendário e na lista de
+bloqueios os importados mostram a origem e são só de leitura (`blocks.js`). Para
+juntar os dados do hóspede regista-se a reserva com o canal da plataforma e as
+mesmas datas; o bloqueio deixa então de aparecer.
+
 ## Avisos em direto
 
 `GET /api/live` (Server-Sent Events, `services/liveUpdates.js`) mantém uma

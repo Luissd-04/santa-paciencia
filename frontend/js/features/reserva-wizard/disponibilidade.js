@@ -8,7 +8,10 @@ AppModules.define('reservas', {
   wizExtraRoomsSubtotal: { get: () => wizExtraRoomsSubtotal },
 });
 
+let availabilityRequest = 0;
+
 async function fetchSuiteAvailability() {
+  const mine = ++availabilityRequest;
   const ci = AppModules.core.normalizeIsoDateValue(document.getElementById('f-checkin')?.value);
   const co = AppModules.core.normalizeIsoDateValue(document.getElementById('f-checkout')?.value);
   if (!ci || !co || new Date(co) <= new Date(ci)) {
@@ -18,9 +21,14 @@ async function fetchSuiteAvailability() {
   }
   try {
     const excludeParam = AppModules.core.editingId ? `&exclude_id=${encodeURIComponent(AppModules.core.editingId)}` : '';
-    const data = await AppModules.core.apiGet(`/api/reservations/availability?check_in=${ci}&check_out=${co}${excludeParam}`);
+    // Com o canal da plataforma, o servidor deixa registar a reserva que um
+    // bloqueio importado do Airbnb ou do Booking.com representa.
+    const channel = encodeURIComponent(document.getElementById('f-canal')?.value || '');
+    const data = await AppModules.core.apiGet(`/api/reservations/availability?check_in=${ci}&check_out=${co}&channel=${channel}${excludeParam}`);
+    if (mine !== availabilityRequest) return; // já se mudaram as datas ou o canal
     AppModules.reservas._unavailableSuites = new Set(data.data?.unavailable || []);
   } catch (e) {
+    if (mine !== availabilityRequest) return;
     AppModules.reservas._unavailableSuites = new Set();
   }
   // Quartos que deixaram de estar livres nas novas datas saem da reserva.

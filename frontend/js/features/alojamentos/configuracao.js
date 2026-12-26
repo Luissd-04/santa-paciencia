@@ -200,17 +200,6 @@ function onExtraOccupancyTypeChange(select) {
   }
 }
 
-function getOptionalIcalUrl(inputId, label) {
-  const value = document.getElementById(inputId)?.value.trim() || '';
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'http:' || url.protocol === 'https:') return value;
-  } catch (_) {}
-  AppModules.core.toast(`${label}: insere um URL http/https válido.`, 'error');
-  throw new Error('invalid_ical_url');
-}
-
 // Todos marcados (ou os três checkboxes ausentes) equivale a "sem
 // preferência guardada": null, para um link futuro (TripAdvisor) aparecer
 // por omissão em vez de ficar de fora por ter sido adicionado depois.
@@ -241,14 +230,6 @@ async function saveAlojamento() {
   );
   const extraOccupancyOptions = collectExtraOccupancyOptions();
   const firstExtra = extraOccupancyOptions[0] || null;
-  let airbnbIcalUrl = null;
-  let bookingIcalUrl = null;
-  try {
-    airbnbIcalUrl = getOptionalIcalUrl('aloj-airbnb-ical-url', 'Airbnb iCal');
-    bookingIcalUrl = getOptionalIcalUrl('aloj-booking-ical-url', 'Booking.com iCal');
-  } catch (_) {
-    return;
-  }
 
   const body = {
     name: document.getElementById('aloj-nome').value,
@@ -283,8 +264,9 @@ async function saveAlojamento() {
     description_nl: document.getElementById('desc-nl').value,
     google_calendar_id: document.getElementById('aloj-gcal-id').value || null,
     google_calendar_manual: document.getElementById('aloj-gcal-manual').checked,
-    airbnb_ical_url: airbnbIcalUrl,
-    booking_ical_url: bookingIcalUrl,
+    // O servidor confirma que são endereços da plataforma e diz o que corrigir.
+    airbnb_ical_url: document.getElementById('aloj-airbnb-ical-url').value.trim() || null,
+    booking_ical_url: document.getElementById('aloj-booking-ical-url').value.trim() || null,
     color:         document.getElementById('aloj-color')?.value || null,
     own_amenities: checkedAmenities,
   };
@@ -333,7 +315,7 @@ async function saveAlojamento() {
       AppModules.core.toast('❌ ' + (res.error || 'Erro ao guardar.'), 'error');
     }
   } catch (e) {
-    AppModules.core.toast('❌ Erro de ligação ao servidor.', 'error');
+    AppModules.core.toast('❌ ' + (e?.payload?.error || 'Erro de ligação ao servidor.'), 'error');
   }
 }
 

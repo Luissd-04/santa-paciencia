@@ -16,6 +16,12 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 - **SIBA (só o motor está feito, `SIBA.md`):** nunca foi experimentado com o serviço oficial. Falta o ensaio no ambiente de testes com credenciais reais, os ecrãs (maquete por aprovar) e os campos em falta no pré-check-in e no assistente de reservas. Até lá, o site continua a não dizer que a aplicação comunica ao SIBA.
 - Site (`site/`): `npm audit` acusa `svgo`/`css-select`, dependências do Astro ainda sem correção compatível. Só correm ao construir o site, com os nossos ficheiros.
 
+## Antes de publicar os calendários ligados (iCal)
+
+- Testar com um anúncio real em cada plataforma: importar, colar lá o endereço e confirmar que o sino não avisa das próprias reservas.
+- Confirmar no Airbnb e no Booking.com o caminho dos menus escrito no cartão (`features/alojamentos/calendarios-ligados.js`, `where`): mudam de nome com frequência.
+- Depois de publicado, corrigir o site e `SITE-MAPA-SEO.md` (secção 6), que ainda dizem que a sincronização não existe.
+
 ## Antes de publicar a revisão de 23–24/11
 
 - Publicar primeiro em testes: há migrações novas (área do proprietário, vistas, recortes, portal, reservas no site).
@@ -34,8 +40,6 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 - Revisão final: acessibilidade, Lighthouse e revisão das animações.
 
 ## Sugestões (por decidir)
-
-- **Sincronizar calendários com o Airbnb e o Booking.com (iCal):** os endereços já se guardam no alojamento, mas nada os importa nem exporta. É das primeiras perguntas de quem experimenta, e o site diz honestamente que ainda não existe.
 
 - Canal «Site do cliente» separado de «Site», para medir quantas reservas a integração traz.
 - Auditoria de acessibilidade (WCAG AA) das páginas novas: portal, área do proprietário, página incorporada.

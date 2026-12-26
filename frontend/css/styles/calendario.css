@@ -169,6 +169,8 @@
   border-style: dotted;
 }
 .tl-block-blocked--inherited .tl-block-blocked-label { font-weight: 500; font-style: italic; }
+/* Importado: numa possível reserva dupla, a reserva fica por cima e clicável. */
+.tl-block-blocked--imported { z-index: 0; }
 
 /* Calendário mensal: dia bloqueado com fundo às riscas + cadeado */
 .cal-day-blocked {
@@ -187,6 +189,8 @@
 .aloj-block-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--cinza-claro); border-radius: 8px; margin-bottom: 8px; }
 .aloj-block-dates { font-size: 13px; font-weight: 600; color: var(--texto); }
 .aloj-block-reason { font-size: 12px; color: var(--cinza); margin-top: 2px; }
+button.agenda-block { width: 100%; margin: 0; background: none; color: var(--cinza); font: inherit; text-align: left; cursor: pointer; }
+button.agenda-block svg { flex: none; }
 .aloj-block-empty { font-size: 13px; color: var(--cinza); padding: 12px 0; }
 
 .tl-resize-handle {

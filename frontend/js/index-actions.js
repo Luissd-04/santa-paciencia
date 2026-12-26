@@ -276,7 +276,7 @@ AppActions.register({
   "index-calc-total-8bcd488": (el, event, args) => { AppModules.reservas.calcTotal();AppModules.reservas.updateWizSummary() },
   "index-update-foreign-requirements-2ec6793": (el, event, args) => { AppModules.reservas.updateForeignRequirements() },
   "index-mobile-breakfast": (el) => { AppModules.reservas.setMobileBreakfast(el.checked) },
-  "index-mobile-canal-change": () => { AppModules.reservas.renderMobileStay() },
+  "index-mobile-canal-change": () => { AppModules.reservas.renderMobileStay(); AppModules.reservas.fetchSuiteAvailability() },
 }, "change");
 
 AppActions.register({

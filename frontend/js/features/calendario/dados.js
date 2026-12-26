@@ -63,7 +63,12 @@ function ensureCalendarReservations(mode) {
   calendarPendingKey = key;
   calendarPending = (async () => {
     try {
-      const result = await AppModules.core.apiGetAllPages('/api/reservations', query, { signal: calendarController.signal });
+      // Os bloqueios importados mudam com as reservas (o que já foi registado
+      // deixa de aparecer), por isso voltam a pedir-se com elas.
+      const [result] = await Promise.all([
+        AppModules.core.apiGetAllPages('/api/reservations', query, { signal: calendarController.signal }),
+        AppModules.bloqueios.refreshBlocks?.(),
+      ]);
       if (version !== calendarGeneration) return false;
       calendarReservas = result.data;
       calendarDataKey = key;

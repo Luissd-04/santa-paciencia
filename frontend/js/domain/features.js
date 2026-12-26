@@ -120,6 +120,7 @@ const FEATURE_MODULES = {
       'js/features/alojamentos/cartoes-v2.js',
       'js/features/alojamentos/config-v2.js',
       'js/features/alojamentos/prontidao-emails.js',
+      'js/features/alojamentos/calendarios-ligados.js',
     ],
   },
   despesas: {

@@ -385,6 +385,15 @@ function notifActionsHtml(n) {
             <i data-lucide="chevron-right"></i> Ver a reserva
           </button>` : ''}
         </span>
+      ` : n.type === 'double_booking' ? `
+        <span class="notifications-page-actions">
+          <button class="btn btn-primary btn-sm" ${AppActions.attrs("click", "notifications-notif-go-to-0365e4e", [String(n.reservation_id ?? '')])}>
+            <i data-lucide="chevron-right"></i> Ver a reserva
+          </button>
+          <button class="btn btn-ghost btn-sm" ${AppActions.attrs("click", "notifications-open-accommodation", [String(n.accommodation_id ?? ''), 'ligacoes'])}>
+            <i data-lucide="calendar-sync"></i> Ver os calendários
+          </button>
+        </span>
       ` : n.type === 'email_ready' ? `
         <span class="notifications-page-actions">
           <button class="btn btn-primary btn-sm" ${AppActions.attrs("click", "notifications-email-hold-send", [String(n.reservation_id ?? ''), String(n.template_slug ?? '')])}>
@@ -524,7 +533,8 @@ async function openAccommodationFromNotif(accommodationId, settingsTab = '') {
   if (!accommodationId) return;
   closeNotif();
   await AppModules.core.showView('alojamentos');
-  AppModules.alojamentos.openAlojamento(accommodationId, 'info');
+  await AppModules.alojamentos.openAlojamento(accommodationId, 'info');
+  if (settingsTab === 'ligacoes') AppModules.alojamentos.showIcalCard();
 }
 
 // Envio incerto: só a equipa, depois de verificar a pasta Enviados do Gmail,

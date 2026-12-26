@@ -120,7 +120,9 @@ depois de existir escalamento humano, limites claros e revisão de privacidade.
 ## Depois — canais de venda e preços
 
 Objetivo: ultrapassar o iCalendar e sincronizar reservas, disponibilidade,
-preços e restrições.
+preços e restrições. O iCalendar já existe (importar e exportar datas, com aviso
+de possível reserva dupla — ver `ARQUITETURA.md`), mas só leva datas e as
+plataformas leem-no de algumas em algumas horas.
 
 Modelo recomendado:
 
