@@ -13,7 +13,7 @@ filtros, barra lateral, entre outros) está concluída — ver `git log 9a033e7.
 _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HEAD`)_
 
 - **Emails de conta por uma caixa da plataforma:** a recuperação da palavra-passe sai pelo Gmail de cada cliente. Um proprietário consegue ler o link de quem trabalha para ele, e sem Gmail ligado o email não sai (sem aviso). Precisa de um remetente próprio (SMTP ou serviço de envio).
-- **SIBA (só o motor está feito, `SIBA.md`):** nunca foi experimentado com o serviço oficial. Falta o ensaio no ambiente de testes com credenciais reais, os ecrãs (maquete por aprovar) e os campos em falta no pré-check-in e no assistente de reservas. Até lá, o site continua a não dizer que a aplicação comunica ao SIBA.
+- **SIBA (`SIBA.md`):** a lista para comunicar à mão no portal está feita; o proprietário tem de a ativar. O envio pela aplicação está desligado (`SIBA_SENDING_ENABLED`) até haver um ensaio com credenciais reais. Falta no pré-check-in o apelido em separado e a localidade de residência. Até ao ensaio, o site continua a não dizer que a aplicação comunica ao SIBA.
 - Site (`site/`): `npm audit` acusa `svgo`/`css-select`, dependências do Astro ainda sem correção compatível. Só correm ao construir o site, com os nossos ficheiros.
 
 ## Antes de publicar os calendários ligados (iCal)

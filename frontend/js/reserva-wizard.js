@@ -91,14 +91,14 @@ function buildCountrySelects() {
     DIAL_COUNTRIES.map(c => `<option value="${c.name}" data-flag="${c.code.toLowerCase()}">${c.name}</option>`).join('');
 
   document.querySelectorAll('.phone-prefix').forEach(el => { el.innerHTML = prefixOpts; });
-  document.querySelectorAll('select#f-pais, select#f-doc-emissor, select.guest-country').forEach(el => { el.innerHTML = countryOpts; });
+  document.querySelectorAll('select#f-pais, select#f-doc-emissor, select#f-residencia, select.guest-country').forEach(el => { el.innerHTML = countryOpts; });
   enhanceReservationSelects();
 }
 
 function enhanceReservationSelects(root = document) {
   if (!window.AppUI) return;
   root.querySelectorAll('.phone-prefix').forEach(el => AppUI.enhanceSelect(el, { placeholder: '+351' }));
-  root.querySelectorAll('select#f-pais, select#f-doc-emissor, select.guest-country, select[data-field="doc_emissor"]').forEach(el => {
+  root.querySelectorAll('select#f-pais, select#f-doc-emissor, select#f-residencia, select.guest-country, select[data-field="doc_emissor"], select[data-field="residence"]').forEach(el => {
     AppUI.enhanceSelect(el, { placeholder: 'País' });
   });
   root.querySelectorAll('select#f-doc-tipo, select[data-field="doc_type"], select[data-field="id_type"]').forEach(el => {
@@ -124,6 +124,7 @@ function _resetGuestFields() {
   const docTipo = document.getElementById('f-doc-tipo'); if (docTipo) docTipo.value = '';
   const pais = document.getElementById('f-pais'); if (pais) pais.value = '';
   const docEmissor = document.getElementById('f-doc-emissor'); if (docEmissor) docEmissor.value = '';
+  const residencia = document.getElementById('f-residencia'); if (residencia) residencia.value = '';
   const prefix = document.getElementById('f-tel-prefix'); if (prefix) prefix.value = '+351';
   const rgpd = document.getElementById('f-rgpd-check'); if (rgpd) { rgpd.checked = false; rgpd.closest('.rgpd-box')?.classList.remove('rgpd-accepted'); }
   updateForeignRequirements();

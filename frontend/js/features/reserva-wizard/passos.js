@@ -45,7 +45,7 @@ const deskSteps = () => Boolean(document.documentElement.dataset.look) && !docum
 const stepNames = () => deskSteps() ? DESK_STEP_NAMES : MOBILE_STEP_NAMES;
 const SHORT_MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const SHORT_WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
-const OPTIONAL_GUEST_FIELDS = ['f-nascimento', 'f-local-nascimento', 'f-doc-tipo', 'f-doc-num', 'f-doc-emissor', 'f-nif', 'f-empresa', 'f-cidade'];
+const OPTIONAL_GUEST_FIELDS = ['f-nascimento', 'f-local-nascimento', 'f-doc-tipo', 'f-doc-num', 'f-doc-emissor', 'f-nif', 'f-empresa', 'f-cidade', 'f-residencia'];
 let mobileStep = 1;
 let mobileFolds = { docs: false, extras: false, price: false };
 
@@ -471,12 +471,14 @@ function wizSelectGuest(idx) {
   document.getElementById('f-pais').value = g.country || g.nationality || '';
   document.getElementById('f-doc-tipo').value = g.document_type || '';
   document.getElementById('f-doc-num').value = g.document_number || '';
-  document.getElementById('f-doc-emissor').value = g.document_issuer_country || '';
+  AppModules.reservas.setField(document.getElementById('f-doc-emissor'), g.document_issuer_country);
   document.getElementById('f-nascimento').value = AppModules.reservas.formatDateForBirthInput(g.birth_date || '');
   document.getElementById('f-local-nascimento').value = g.birth_city || '';
   document.getElementById('f-nif').value = g.nif || '';
   document.getElementById('f-empresa').value = g.company || '';
   document.getElementById('f-cidade').value = g.city || '';
+  AppModules.reservas.setField(document.getElementById('f-residencia'), g.residence_country);
+  AppModules.reservas.keepNameParts(document.getElementById('f-nome-completo'), g);
   AppModules.reservas.updateForeignRequirements();
   AppModules.reservas.calcTotal();
   updateWizSummary();

@@ -25,10 +25,10 @@ const ACCEPTED = ['aguardar_pagamento', 'confirmada', 'check_in', 'check_out'];
 const UNSENT = ['missing_data', 'pending', 'rejected', 'failed'];
 const STATES = [...UNSENT, 'sending', 'uncertain', 'sent'];
 const REVIEW = {
-  data_changed: 'Os dados mudaram depois do envio.',
-  cancelled: 'A reserva foi cancelada depois do envio. O serviço não permite anular: contacte siba@ssi.gov.pt.',
-  person_removed: 'Esta pessoa saiu da reserva depois do envio.',
-  not_foreign: 'A nacionalidade passou a portuguesa depois do envio.',
+  data_changed: 'Os dados mudaram depois de comunicados.',
+  cancelled: 'A reserva foi cancelada depois de comunicada. Para anular, contacte siba@ssi.gov.pt.',
+  person_removed: 'Esta pessoa saiu da reserva depois de comunicada.',
+  not_foreign: 'A nacionalidade passou a portuguesa depois de comunicada.',
 };
 const isoNow = () => new Date().toISOString();
 const digest = (...parts) => createHash('sha256').update(JSON.stringify(parts)).digest('hex');
@@ -41,20 +41,22 @@ const guestById = (organizationId, id) => db.prepare('SELECT * FROM guests WHERE
 function peopleOf(reservation, now) {
   const main = guestById(reservation.organization_id, reservation.guest_id) || {};
   const listed = safeJson(reservation.guests_data, []);
-  const companions = (Array.isArray(listed) ? listed : []).filter(g => g && typeof g === 'object' && g.id !== reservation.guest_id)
-    .map(g => {
-      const own = g.id ? guestById(reservation.organization_id, g.id) || {} : {};
+  // `place`: onde se corrige cada pessoa (ficha própria e/ou posição em guests_data).
+  const companions = (Array.isArray(listed) ? listed : []).map((g, position) => [g, position])
+    .filter(([g]) => g && typeof g === 'object' && g.id !== reservation.guest_id)
+    .map(([g, position]) => {
+      const own = g.id ? guestById(reservation.organization_id, g.id) : null;
       const filled = Object.fromEntries(Object.entries(g).filter(([, value]) => value !== null && value !== undefined && value !== ''));
-      return { ...own, ...filled };
+      return [{ ...own, ...filled }, { guest_id: own?.id || null, position }];
     });
-  const sources = [main, ...companions];
-  while (sources.length < Math.min(Number(reservation.num_guests) || 1, 1000)) sources.push({});
-  return sources.map((source, index) => {
+  const sources = [[main, { guest_id: main.id || null, position: null }], ...companions];
+  while (sources.length < Math.min(Number(reservation.num_guests) || 1, 1000)) sources.push([{}, { guest_id: null, position: null }]);
+  return sources.map(([source, place], index) => {
     const person = rules.buildPerson(source, now);
     const f = person.fields;
     const identity = !f ? null : f.Documento_Identificacao ? digest(reservation.id, 'doc', f.Documento_Identificacao)
       : f.Apelido ? digest(reservation.id, 'name', f.Apelido, f.Nome, f.Data_Nascimento) : null;
-    return { index, source, identity, ...person };
+    return { index, source, place, identity, ...person };
   });
 }
 const fieldsFor = (person, reservation, kind) => ({ ...person.fields, Data_Entrada: reservation.check_in, ...(kind === 'exit' ? { Data_Saida: reservation.check_out } : {}) });
@@ -196,6 +198,7 @@ function blocked(row, reservation, person, config, now) {
   if (reservation.anonymized_at || !person || person.foreign === false || !ACCEPTED.includes(reservation.status)) return ['not_applicable', 'Este boletim já não se aplica à reserva.'];
   if (person.issues.length) return ['missing_data', 'Faltam dados do hóspede.'];
   if ((row.kind === 'entry' ? reservation.check_in : reservation.check_out) > now) return ['too_early', row.kind === 'entry' ? 'Só pode ser enviado a partir do dia da entrada.' : 'Só pode ser enviado a partir do dia da saída.'];
+  if (!client.sendingEnabled()) return ['sending_off', client.SENDING_OFF];
   if (!config) return ['not_configured', 'Configure o SIBA para este alojamento.'];
   if (configs.missingOf(config).length) return ['config_incomplete', 'A configuração do SIBA está incompleta.'];
   if (row.kind === 'exit') {
@@ -222,12 +225,12 @@ function describer(organizationId) {
     const open = row.state !== 'sent';
     const nationality = person?.fields?.Nacionalidade || null;
     const warnings = [...(person?.warnings || [])];
-    if (open && !block && !checkedIn(row, reservation)) warnings.push({ field: 'reservation', message: row.kind === 'entry' ? 'O check-in ainda não foi marcado na reserva.' : 'O check-out ainda não foi marcado na reserva.' });
+    if (open && (!block || block[0] === 'sending_off') && !checkedIn(row, reservation)) warnings.push({ field: 'reservation', message: row.kind === 'entry' ? 'O check-in ainda não foi marcado na reserva.' : 'O check-out ainda não foi marcado na reserva.' });
     return {
       id: row.id, reservation_id: row.reservation_id, reservation_status: reservation.status,
       accommodation: { id: reservation.accommodation_id, name: reservation.accommodation_name },
       kind: row.kind, state: row.state,
-      person: { index: row.person_index, main: row.person_index === 0,
+      person: { index: row.person_index, main: row.person_index === 0, guest_id: person?.place.guest_id || null, position: person?.place.position ?? null,
         name: reservation.anonymized_at ? 'Hóspede anonimizado' : person?.source.name || [person?.source.first_name, person?.source.last_name].filter(Boolean).join(' ') || null,
         nationality: nationality ? { code: nationality, name: rules.countryName(nationality) } : null },
       event_date: row.event_date, deadline: row.deadline,
@@ -275,6 +278,14 @@ function list(organizationId, query = {}) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(text(key))) throw httpError('Data inválida.', 400);
     add(`b.event_date ${operator} ?`, text(key));
   }
+  // `open`: por tratar (já aconteceu e falta comunicar, ou mudou depois de comunicado).
+  if (text('open') === '1') add(`((b.state != 'sent' AND b.event_date <= ?) OR b.review_reason IS NOT NULL)`, now);
+  if (text('review') === '1') add('b.review_reason IS NOT NULL');
+  if (text('urgent') === '1') add(URGENT, now, rules.addWorkingDays(now, 1));
+  if (text('when')) {
+    if (!['due', 'upcoming'].includes(text('when'))) throw httpError('Período inválido.', 400);
+    add(`b.event_date ${text('when') === 'due' ? '<=' : '>'} ?`, now);
+  }
   if (text('attention') === '1') add(`(${ATTENTION})`, now, rules.addWorkingDays(now, 1));
   const sort = SORTS[text('sort') || 'deadline'];
   if (!sort) throw httpError('Ordenação inválida.', 400);
@@ -288,8 +299,8 @@ function list(organizationId, query = {}) {
 
 // Precisa de alguém: prazo a acabar ou passado, recusado, por confirmar, sem
 // mais tentativas ou alterado depois do envio. Parâmetros: hoje e o dia útil seguinte.
-const ATTENTION = `b.state IN ('rejected','uncertain') OR b.review_reason IS NOT NULL
-  OR (b.state IN ('missing_data','pending','failed') AND b.event_date <= ? AND b.deadline <= ?)`;
+const URGENT = "(b.state IN ('missing_data','pending','failed') AND b.event_date <= ? AND b.deadline <= ?)";
+const ATTENTION = `b.state IN ('rejected','uncertain') OR b.review_reason IS NOT NULL OR ${URGENT}`;
 
 // Só contagens, sem recalcular: serve o sino e o estado do sistema.
 function attention(organizationId) {
@@ -303,6 +314,21 @@ function attention(organizationId) {
   return row;
 }
 
+// Números da página: o que já aconteceu, sem as chegadas próximas. «Comunicados
+// este mês» não conta o que só foi para o ambiente de testes.
+function counts(organizationId, now) {
+  const row = db.prepare(`SELECT COALESCE(SUM(b.event_date <= @now AND b.state IN ('pending','failed')), 0) AS to_send,
+      COALESCE(SUM(b.event_date <= @now AND b.state = 'missing_data'), 0) AS missing,
+      COALESCE(SUM((b.event_date <= @now AND b.state != 'sent') OR b.review_reason IS NOT NULL), 0) AS open,
+      COALESCE(SUM(b.state = 'sent'), 0) AS sent, COUNT(*) AS total
+    FROM siba_bulletins b WHERE b.organization_id = @org`).get({ org: organizationId, now });
+  const month = now.slice(0, 7);
+  const sent = db.prepare("SELECT sent_at, environment, channel FROM siba_bulletins WHERE organization_id = ? AND state = 'sent' AND sent_at >= ?")
+    .all(organizationId, addDays(`${month}-01`, -1)).filter(b => rules.today(new Date(b.sent_at)).slice(0, 7) === month);
+  const tests = sent.filter(b => b.environment === 'test' && b.channel !== 'manual').length;
+  return { ...row, sent_this_month: sent.length - tests, tested_this_month: tests };
+}
+
 function summary(organizationId) {
   refresh(organizationId);
   const now = rules.today();
@@ -310,14 +336,20 @@ function summary(organizationId) {
   for (const row of db.prepare('SELECT state, COUNT(*) AS n FROM siba_bulletins WHERE organization_id = ? GROUP BY state').all(organizationId)) states[row.state] = row.n;
   const saved = configs.list(organizationId);
   return {
-    configured: saved.length > 0, ready: saved.length > 0 && saved.every(c => c.ready),
+    sending_enabled: client.sendingEnabled(), configured: saved.length > 0, ready: saved.length > 0 && saved.every(c => c.ready),
     external_allowed: require('./orgPolicy').externalAllowed(organizationId),
     establishments: saved.map(c => ({ id: c.id, accommodation_id: c.accommodation_id, accommodation_name: c.accommodation_name, establishment: c.establishment,
       environment: c.environment, auto_send: c.auto_send, ready: c.ready })),
-    today: now, states, attention: attention(organizationId),
+    today: now, states, counts: counts(organizationId, now), attention: attention(organizationId),
     upcoming: db.prepare(`SELECT COUNT(*) AS n FROM siba_bulletins WHERE organization_id = ? AND state != 'sent' AND event_date > ?`).get(organizationId, now).n,
     next_deadline: db.prepare(`SELECT MIN(deadline) AS day FROM siba_bulletins WHERE organization_id = ? AND state IN (${UNSENT.map(() => '?').join(',')})`).get(organizationId, ...UNSENT).day,
   };
+}
+
+// A aplicação envia por este alojamento? Senão comunica-se no portal.
+function sendsFromHere(organizationId, accommodationId) {
+  const config = client.sendingEnabled() && configs.resolver(organizationId)?.(accommodationId);
+  return Boolean(config) && !configs.missingOf(config).length && require('./orgPolicy').externalAllowed(organizationId);
 }
 
 const maskNumber = value => (value ? `${'•'.repeat(Math.max(0, value.length - 3))}${value.slice(-3)}` : null);
@@ -331,7 +363,11 @@ function detail(organizationId, id) {
   const reservation = loadReservation(organizationId, row.reservation_id);
   const person = reservation.anonymized_at ? null : personOf(row, peopleOf(reservation, rules.today()));
   const fields = person?.fields ? fieldsFor(person, reservation, row.kind) : null;
+  // Quem comunica à mão precisa do número completo para o escrever no portal
+  // (só proprietário e gestores chegam aqui, como na ficha do hóspede).
   return { ...describer(organizationId)(row),
+    countries: Object.fromEntries([fields?.Nacionalidade, fields?.Pais_Emissor_Documento, fields?.Pais_Residencia_Origem].filter(Boolean).map(code => [code, rules.countryName(code)])),
+    portal: sendsFromHere(organizationId, reservation.accommodation_id) ? null : fields,
     preview: fields && { ...fields, Documento_Identificacao: maskNumber(fields.Documento_Identificacao) },
     history: history(organizationId, { bulletin_id: row.id, limit: 100 }).data };
 }
@@ -418,6 +454,7 @@ function finish(organizationId, claimed, result, { userId, trigger }) {
 }
 
 async function deliver(organizationId, id, options) {
+  client.assertSending();
   if (!require('./orgPolicy').externalAllowed(organizationId)) throw httpError('Os envios ao SIBA estão desligados neste ambiente.', 403);
   const claimed = claim(organizationId, id, options);
   const result = await client.deliver(claimed.request);
@@ -426,6 +463,7 @@ async function deliver(organizationId, id, options) {
 }
 
 async function sendOne(organizationId, id, { userId, confirm = false }) {
+  client.assertSending();
   recoverInterrupted(organizationId);
   await deliver(organizationId, id, { userId, trigger: 'manual', confirm });
   return detail(organizationId, id);
@@ -435,6 +473,7 @@ async function sendOne(organizationId, id, { userId, confirm = false }) {
 // à primeira falha do serviço ou à segunda recusa seguida com o mesmo código
 // (chave ou dados da unidade errados), para não estragar a fila toda.
 async function sendPending(organizationId, { userId = null, trigger = 'manual', limit = BATCH, check = () => {} } = {}) {
+  client.assertSending();
   refresh(organizationId);
   if (!require('./orgPolicy').externalAllowed(organizationId)) throw httpError('Os envios ao SIBA estão desligados neste ambiente.', 403);
   const automatic = trigger === 'automatic';
@@ -536,7 +575,7 @@ async function runScheduled(assertLease = () => {}) {
       refresh(id);
       const automatic = db.prepare("SELECT 1 FROM siba_configs WHERE organization_id = ? AND auto_send = 1 AND environment = 'production'").get(id);
       const suspended = db.prepare('SELECT status FROM organizations WHERE id = ?').get(id)?.status === 'suspended';
-      if (!automatic || suspended || !require('./orgPolicy').externalAllowed(id)) continue;
+      if (!client.sendingEnabled() || !automatic || suspended || !require('./orgPolicy').externalAllowed(id)) continue;
       const result = await sendPending(id, { trigger: 'automatic', check: assertLease });
       if (result.sent || result.rejected || result.failed || result.uncertain) require('./liveUpdates').publish(id);
     } catch (error) { console.error(`SIBA (${id}):`, error.message); }
@@ -562,12 +601,12 @@ function notifications(organizationId) {
   const a = attention(organizationId);
   const n = (count, one, many) => `${count} ${count === 1 ? one : many}`;
   const out = [];
-  const add = (type, priority, title, subtitle) => out.push({ type, priority, icon: 'circle-alert', title, subtitle });
+  const add = (type, priority, title, subtitle, icon = 'circle-alert') => out.push({ type, priority, icon, title, subtitle });
   if (a.overdue) add('siba_overdue', 'high', 'SIBA: prazo ultrapassado', `${n(a.overdue, 'boletim', 'boletins')} de alojamento por comunicar.`);
-  if (a.due_soon) add('siba_due', 'high', 'SIBA: prazo a terminar', `${n(a.due_soon, 'boletim', 'boletins')} de alojamento para comunicar até ao próximo dia útil.`);
-  if (a.rejected) add('siba_rejected', 'high', 'SIBA: boletim recusado', `${n(a.rejected, 'boletim recusado', 'boletins recusados')}. Corrija os dados e volte a enviar.`);
-  if (a.uncertain) add('siba_uncertain', 'high', 'SIBA: envio por confirmar', `${n(a.uncertain, 'envio', 'envios')} sem resposta. Confirme no portal do SIBA antes de repetir.`);
-  if (a.review) add('siba_review', 'medium', 'SIBA: dados alterados depois do envio', `${n(a.review, 'boletim', 'boletins')} para rever.`);
+  if (a.due_soon) add('siba_due', 'high', 'SIBA: prazo a terminar', `${n(a.due_soon, 'boletim', 'boletins')} de alojamento para comunicar até ao próximo dia útil.`, 'clock');
+  if (a.rejected) add('siba_rejected', 'high', 'SIBA: boletim recusado', `${n(a.rejected, 'boletim recusado', 'boletins recusados')}. Corrija os dados e volte a comunicar.`);
+  if (a.uncertain) add('siba_uncertain', 'high', 'SIBA: envio por confirmar', `${n(a.uncertain, 'envio', 'envios')} sem resposta. Confirme no portal do SIBA antes de repetir.`, 'timer');
+  if (a.review) add('siba_review', 'medium', 'SIBA: dados alterados depois de comunicar', `${n(a.review, 'boletim', 'boletins')} para rever.`);
   return out;
 }
 

@@ -6,7 +6,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 const CACHE_NAME = 'sp-v42';
-const CACHE_VERSION = 127;
+const CACHE_VERSION = 128;
 const CACHE_PREFIX = 'sp-';
 
 /* Núcleo da aplicação e páginas públicas: pré-cacheado na instalação */
@@ -161,6 +161,9 @@ const FEATURE_ASSETS = [
   '/js/features/hospedes/detalhe.js',
   '/js/features/hospedes/ficha-v2.js',
   '/js/features/hospedes/exportacao.js',
+  '/js/features/siba/pagina.js',
+  '/js/features/siba/boletim.js',
+  '/js/features/siba/configuracao.js',
   '/js/alojamentos.js',
   '/js/features/alojamentos/galeria.js',
   '/js/features/alojamentos/recortes.js',
@@ -216,6 +219,7 @@ const VIEW_ASSETS = [
   '/views/alojamento-detalhe.html',
   '/views/hospedes.html',
   '/views/hospede-detalhe.html',
+  '/views/siba.html',
   '/views/invoice.html',
   '/views/despesas.html',
   '/views/relatorios.html',

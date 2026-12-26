@@ -44,4 +44,6 @@ for (const [code, iso2] of OFFICIAL) {
 const toSiba = value => index.get(fold(value)) || null;
 const countryName = code => byCode.get(code)?.name || null;
 
-module.exports = { toSiba, countryName, CODES: OFFICIAL.map(([code]) => code) };
+const list = () => [...byCode.values()].map(({ iso2, name }) => ({ iso2: iso2.toLowerCase(), name }));
+
+module.exports = { toSiba, countryName, list, CODES: OFFICIAL.map(([code]) => code) };

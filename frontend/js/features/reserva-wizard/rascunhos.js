@@ -45,7 +45,7 @@ const RESERVA_DRAFT_FIELDS = [
   'f-checkin', 'f-checkout', 'f-num-adultos', 'f-num-criancas', 'f-breakfast',
   'f-canal', 'f-aloj', 'f-nome-completo', 'f-email', 'f-tel-prefix', 'f-tel-num',
   'f-pais', 'f-doc-tipo', 'f-doc-num', 'f-doc-emissor', 'f-nascimento',
-  'f-local-nascimento', 'f-nif', 'f-cidade', 'f-notas',
+  'f-local-nascimento', 'f-nif', 'f-cidade', 'f-residencia', 'f-notas',
   'f-estado',
   'f-discount-type', 'f-discount-val', 'f-total', 'f-noites',
 ];
@@ -185,9 +185,10 @@ function applyReservaDraft(draft) {
       const rows = document.querySelectorAll('.extra-guest-row');
       const row = rows[idx];
       if (!row) return;
-      const setVal = (field, v) => { const el = row.querySelector(`[data-field="${field}"]`); if (el) el.value = v || ''; };
+      const setVal = (field, v) => { const el = row.querySelector(`[data-field="${field}"]`); AppModules.reservas.setField(el, v); };
       row.dataset.guestId = g.id || '';
       setVal('nome_completo', [g.first_name, g.last_name].filter(Boolean).join(' ') || g.name || '');
+      AppModules.reservas.keepNameParts(row.querySelector('[data-field="nome_completo"]'), g);
       setVal('email', g.email);
       const rawP = g.phone || '';
       const mc = AppModules.reservas.DIAL_COUNTRIES.find(c => rawP.startsWith(c.dial));
@@ -199,6 +200,8 @@ function applyReservaDraft(draft) {
       setVal('doc_type', g.document_type);
       setVal('doc_number', g.document_number);
       setVal('doc_emissor', g.document_issuer_country);
+      setVal('residence', g.residence_country);
+      setVal('city', g.city);
       setVal('nif', g.nif);
     });
 

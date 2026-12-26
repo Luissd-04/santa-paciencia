@@ -8,10 +8,11 @@ const configs = require('../services/sibaConfig');
 
 const ok = (res, data, extra = {}) => res.json({ success: true, data, ...extra });
 const org = req => req.user.organization_id;
+const configView = req => ({ configs: configs.list(org(req)), sending_enabled: require('../services/sibaClient').sendingEnabled() });
 
 router.use(requireRole('manager'));
 
-router.get('/config', requireRole('owner'), (req, res) => ok(res, { configs: configs.list(org(req)) }));
+router.get('/config', requireRole('owner'), (req, res) => ok(res, configView(req)));
 router.put('/config', requireRole('owner'), (req, res) => {
   const saved = configs.save(org(req), req.body, req.user.id);
   queue.reconcile(org(req));
@@ -20,9 +21,11 @@ router.put('/config', requireRole('owner'), (req, res) => {
 router.delete('/config/:id', requireRole('owner'), (req, res) => {
   configs.remove(org(req), req.params.id, req.user.id);
   queue.reconcile(org(req));
-  ok(res, { configs: configs.list(org(req)) });
+  ok(res, configView(req));
 });
 
+// Países que o SIBA aceita, para os formulários da equipa.
+router.get('/countries', (req, res) => ok(res, require('../services/sibaCountries').list()));
 router.get('/summary', (req, res) => ok(res, queue.summary(org(req))));
 router.get('/history', (req, res) => { const { data, pagination } = queue.history(org(req), req.query); ok(res, data, { pagination }); });
 router.get('/bulletins', (req, res) => { const { data, pagination } = queue.list(org(req), req.query); ok(res, data, { pagination }); });

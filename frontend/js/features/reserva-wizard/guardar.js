@@ -14,13 +14,11 @@ AppModules.define('reservas', {
 function collectExtraGuests() {
   return Array.from(document.querySelectorAll('.extra-guest-row')).map(row => {
     const nomeCompleto = (row.querySelector('[data-field="nome_completo"]')?.value || '').trim();
-    const parts        = nomeCompleto.split(' ');
     const tel_prefix   = row.querySelector('[data-field="tel_prefix"]')?.value  || '';
     const tel_num      = row.querySelector('[data-field="tel_num"]')?.value     || '';
     return {
       name:                     nomeCompleto,
-      first_name:               parts[0] || '',
-      last_name:                parts.slice(1).join(' '),
+      ...AppModules.reservas.nameParts(row.querySelector('[data-field="nome_completo"]')),
       email:                    row.querySelector('[data-field="email"]')?.value          || '',
       phone:                    tel_prefix + tel_num.replace(/\s/g, ''),
       nationality:              row.querySelector('[data-field="country"]')?.value        || '',
@@ -30,6 +28,8 @@ function collectExtraGuests() {
       document_type:            row.querySelector('[data-field="doc_type"]')?.value      || '',
       document_number:          row.querySelector('[data-field="doc_number"]')?.value    || '',
       document_issuer_country:  row.querySelector('[data-field="doc_emissor"]')?.value   || '',
+      residence_country:        row.querySelector('[data-field="residence"]')?.value     || '',
+      city:                     row.querySelector('[data-field="city"]')?.value          || '',
       nif:                      row.querySelector('[data-field="nif"]')?.value           || '',
       // Ficha já gravada: sem o id, cada gravação criaria um novo acompanhante.
       ...(row.dataset.guestId ? { id: row.dataset.guestId } : {}),
@@ -39,12 +39,11 @@ function collectExtraGuests() {
 
 function guestPayload() {
   const nomeCompleto = document.getElementById('f-nome-completo').value.trim();
-  const nomeParts = nomeCompleto.split(' ');
   const telPrefix = document.getElementById('f-tel-prefix')?.value || '';
   const telNum = document.getElementById('f-tel-num')?.value.trim() || '';
   const pais = document.getElementById('f-pais').value.trim();
   return {
-    name: nomeCompleto, first_name: nomeParts[0] || '', last_name: nomeParts.slice(1).join(' '),
+    name: nomeCompleto, ...AppModules.reservas.nameParts(document.getElementById('f-nome-completo')),
     email: document.getElementById('f-email').value.trim(), phone: telPrefix + telNum.replace(/\s/g, ''),
     nationality: pais, country: pais,
     document_type:            document.getElementById('f-doc-tipo')?.value          || null,
@@ -55,6 +54,7 @@ function guestPayload() {
     nif:                      document.getElementById('f-nif')?.value               || null,
     company:                  document.getElementById('f-empresa')?.value           || null,
     city:                     document.getElementById('f-cidade')?.value            || null,
+    residence_country:        document.getElementById('f-residencia')?.value        || null,
   };
 }
 

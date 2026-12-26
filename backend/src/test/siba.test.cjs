@@ -13,7 +13,7 @@ const previousCwd = process.cwd();
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-siba-'));
 process.chdir(temp);
 fs.mkdirSync('data/uploads', { recursive: true });
-Object.assign(process.env, { DB_PATH: ':memory:', NODE_ENV: 'test', EMAIL_ENABLED: 'false', SIBA_TIMEOUT_MS: '150' });
+Object.assign(process.env, { DB_PATH: ':memory:', NODE_ENV: 'test', EMAIL_ENABLED: 'false', SIBA_TIMEOUT_MS: '150', SIBA_SENDING_ENABLED: 'true' });
 const originalFetch = global.fetch;
 global.fetch = (url, options) => {
   if (!String(url).startsWith('http://127.0.0.1:')) throw new Error('External request blocked');
@@ -390,6 +390,89 @@ test('cópia de segurança: sem chave; o restauro não repõe por enviar o que j
   assert.equal(db.prepare('SELECT COUNT(*) n FROM siba_bulletins WHERE organization_id = ?').get(other.id).n, 1);
   assert.equal(db.prepare('SELECT access_key FROM siba_configs WHERE organization_id = ?').get(other.id).access_key, null);
   for (const bad of [{ configs: [{ id: 'z', access_key: 'x' }] }, { extra: [] }, { bulletins: [{ id: 'z', reservation_id: 'nao-existe' }] }]) assert.throws(() => backup.prepareImport({ ...old, siba: bad }, org.id), /SIBA/);
+});
+
+test('envio desligado (de origem): nada sai nem gasta números; a lista, os prazos e as marcações funcionam', async () => {
+  // Configuração completa e automática feita com o envio ligado: nem assim sai.
+  await configure({ environment: 'production', auto_send: true, next_file_number: 7 });
+  const id = book(org.id); await list();
+  const [before] = rowsOf(id);
+  try {
+    for (const value of [undefined, '', '1', 'TRUE', 'false']) {
+      if (value === undefined) delete process.env.SIBA_SENDING_ENABLED; else process.env.SIBA_SENDING_ENABLED = value;
+      for (const environment of ['production', 'test']) {
+        db.prepare('UPDATE siba_configs SET environment = ?').run(environment);
+        for (const [url, body] of [[`/bulletins/${before.id}/send`, {}], [`/bulletins/${before.id}/send`, { confirm_resend: true }], ['/send-pending', {}]]) {
+          const refused = await api('POST', url, body);
+          assert.deepEqual([refused.status, refused.body.code], [409, 'SIBA_SENDING_OFF'], `${value} ${environment} ${url}`);
+        }
+        await queue.runScheduled();
+        assert.throws(() => client.endpoint(environment), /desligado/);
+      }
+      await assert.rejects(client.deliver({ url: process.env.SIBA_ENDPOINT_OVERRIDE, nipc: '5', establishment: 0, accessKey: KEY, xml: '<x/>' }), /desligado/);
+    }
+    assert.equal(received.length, 0);
+    const [row] = rowsOf(id);
+    assert.deepEqual([row.state, row.attempts, db.prepare('SELECT COUNT(*) n FROM siba_submissions').get().n], ['pending', 0, 0]);
+    db.prepare("UPDATE siba_configs SET environment = 'production'").run();
+    const { data } = (await api('GET', '/config')).body;
+    assert.deepEqual([data.sending_enabled, data.configs[0].next_file_number], [false, 7]);
+    assert.equal((await api('PUT', '/config', { auto_send: true })).body.code, 'SIBA_SENDING_OFF');
+
+    // Só com a data de início: a tarefa cria os boletins, há prazo e avisos.
+    db.prepare('DELETE FROM siba_configs').run(); db.prepare('DELETE FROM siba_bulletins').run();
+    assert.equal((await api('PUT', '/config', { start_date: addDays(TODAY, -30) })).status, 200);
+    const stay = book(org.id, { from: -10, nights: 10, status: 'check_in' });
+    await queue.runScheduled();
+    assert.deepEqual(rowsOf(stay).map(r => [r.kind, r.state, r.event_date]), [['entry', 'pending', addDays(TODAY, -10)], ['exit', 'pending', TODAY]], 'a saída conta desde o dia da saída');
+    const summary = (await api('GET', '/summary')).body.data;
+    assert.deepEqual([summary.sending_enabled, summary.configured, summary.counts.to_send, summary.counts.open], [false, true, 3, 3]);
+    const notices = queue.notifications(org.id);
+    assert.ok(notices.some(n => n.type === 'siba_overdue')); assert.ok(!/envi/i.test(JSON.stringify(notices)));
+
+    // O número completo do documento, para copiar para o portal, só na gestão.
+    const entry = (await list(`?reservation_id=${stay}&kind=entry`)).data[0];
+    assert.deepEqual([entry.can_send, entry.requires_confirmation, entry.blocked.reason], [false, false, 'sending_off']);
+    const detail = (await api('GET', `/bulletins/${entry.id}`, undefined, 'manager')).body.data;
+    assert.deepEqual([detail.portal.Documento_Identificacao, detail.portal.Apelido, detail.countries.D], ['SYN000147', 'MULLER', 'Alemanha']);
+    assert.equal((await api('GET', `/bulletins/${entry.id}`, undefined, 'staff')).status, 403);
+    const marked = (await api('POST', `/bulletins/${entry.id}/mark-communicated`)).body.data;
+    assert.deepEqual([marked.state, marked.channel], ['sent', 'manual']);
+    assert.equal((await api('GET', '/summary')).body.data.counts.sent_this_month, 1);
+    assert.equal((await api('POST', `/bulletins/${entry.id}/reopen`)).body.data.state, 'pending');
+    assert.ok(!JSON.stringify(db.prepare('SELECT * FROM audit_events').all()).includes('SYN000147'));
+  } finally { process.env.SIBA_SENDING_ENABLED = 'true'; }
+  const portal = async () => (await api('GET', `/bulletins/${rowsOf(id)[0].id}`)).body.data.portal;
+  assert.equal((await portal()).Documento_Identificacao, 'SYN000147', 'sem a ligação completa continua a comunicar-se no portal');
+  await configure();
+  assert.equal(await portal(), null, 'com o envio ligado e a ligação completa o documento segue mascarado');
+});
+
+test('filtros da página: por tratar, prazo, próximas chegadas e alterados', async () => {
+  await configure(); book(org.id); book(org.id, { from: -20, nights: 30 }); book(org.id, { from: 3, status: 'confirmada' });
+  const total = async query => (await list(query)).pagination.total;
+  assert.deepEqual([await total(''), await total('?open=1'), await total('?when=upcoming'), await total('?when=due&state=pending'), await total('?review=1')], [3, 2, 1, 2, 0]);
+  assert.ok((await list('?urgent=1')).data.some(b => b.overdue));
+  assert.equal((await api('GET', '/bulletins?when=x')).status, 400);
+  await api('POST', '/send-pending', {});
+  const { counts } = (await api('GET', '/summary')).body.data;
+  assert.deepEqual([counts.open, counts.sent, counts.sent_this_month, counts.tested_this_month], [0, 2, 0, 2], 'os testes não contam como comunicados');
+});
+
+test('corrigir a ficha de um acompanhante corrige a cópia da reserva e o boletim', async () => {
+  await configure();
+  const guests = require(path.join(root, 'services/guestService'));
+  const listed = guests.upsertAdditionalGuests([{ ...CHILD, document_number: 'ERRADO', residence_country: '' }], org.id);
+  const id = book(org.id, { companions: listed });
+  let child = (await list(`?reservation_id=${id}`)).data[1];
+  assert.deepEqual([child.state, child.person.guest_id, child.person.position], ['missing_data', listed[0].id, 0]);
+  const saved = await fetch(`${base}/api/guests/${listed[0].id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: `${auth.SESSION_COOKIE}=${sessions.manager}` },
+    body: JSON.stringify({ residence_country: 'Suíça', document_number: 'SYN000258', birth_city: null }) });
+  assert.equal(saved.status, 200);
+  [, child] = (await list(`?reservation_id=${id}`)).data;
+  assert.equal(child.state, 'pending');
+  const [copy] = JSON.parse(db.prepare('SELECT guests_data FROM reservations WHERE id = ?').get(id).guests_data);
+  assert.deepEqual([copy.document_number, copy.residence_country, copy.last_name], ['SYN000258', 'Suíça', 'Müller']);
 });
 
 test('apagar a organização leva tudo; a migração repete-se sem efeito', async () => {

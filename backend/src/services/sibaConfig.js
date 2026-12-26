@@ -76,6 +76,7 @@ function clean(input, current) {
   }
   if (has(input, 'auto_send')) {
     if (typeof input.auto_send !== 'boolean') fail('Valor inválido.', 'auto_send');
+    if (input.auto_send) require('./sibaClient').assertSending();
     out.auto_send = input.auto_send ? 1 : 0;
   }
   if (has(input, 'start_date')) {

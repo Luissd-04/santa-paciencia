@@ -80,22 +80,27 @@ Primeira integração estratégica recomendada por ter valor de conformidade:
 comunicar as entradas e saídas de hóspedes estrangeiros ao SIBA/UCFE pelo Web
 Service oficial, em três dias úteis. Descrição completa em [SIBA](SIBA.md).
 
-Feito (só o motor, no servidor):
+O envio pela aplicação está desligado de origem (`SIBA_SENDING_ENABLED`): por agora
+comunica-se à mão no portal, com a lista da aplicação.
+
+Feito:
 
 - configuração por organização ou por alojamento, com chave cifrada e separação
   entre testes e produção;
 - validação dos dados, XML no formato oficial conferido com o XSD nos testes;
 - fila durável de entradas e saídas, sem repetição às cegas, com recibo, erro
   legível, envio manual ou automático e marcação do que foi comunicado no portal;
-- avisos de prazo e de recusa, cópia de segurança e anonimização.
+- avisos de prazo e de recusa, cópia de segurança e anonimização;
+- página SIBA em Hóspedes (por comunicar, dados em falta, comunicados), dados a
+  copiar para o portal, correção de cada pessoa e Definições; os ecrãs do envio
+  aparecem quando ele for ligado;
+- residência e localidade no assistente de reservas, país emissor na ficha.
 
 Falta:
 
 - **ensaio no ambiente de testes oficial com credenciais reais: nunca foi
   experimentado com o serviço da UCFE**;
-- ecrãs (configuração, pendentes, recusados e enviados), à espera de maquete aprovada;
-- pedir no pré-check-in o apelido em separado e a localidade de residência, e no
-  assistente de reservas o país de residência;
+- pedir no pré-check-in o apelido em separado e a localidade de residência;
 - decidir o prazo de conservação dos comprovativos.
 
 ## Seguinte — WhatsApp transacional

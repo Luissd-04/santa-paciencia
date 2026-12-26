@@ -303,6 +303,13 @@ observabilidade. A adoção de logs estruturados e alertas está priorizada em
   parecer da equipa e deixam de se atualizar. Apagar antes de reverter:
   `DELETE FROM accommodation_blocks WHERE source != 'manual'`.
 
+## SIBA
+
+O envio pela aplicação está desligado de origem. Só `SIBA_SENDING_ENABLED=true` no
+`.env`, com o contentor recriado (`docker compose up -d`), o liga; os passos do ensaio estão em [SIBA](SIBA.md).
+Desligado, a tarefa `siba` continua a atualizar a lista e os prazos, sem contactar o
+serviço oficial. Para parar os envios de repente, retirar a variável e recriar o contentor.
+
 ## Auditoria de ações sensíveis
 
 Ficam em `audit_events` (fora do histórico das reservas, que desaparece com uma

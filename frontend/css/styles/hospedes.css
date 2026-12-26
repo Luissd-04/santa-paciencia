@@ -137,3 +137,120 @@
 /* ── Toolbar wrap ── */
 .toolbar { display:flex; align-items:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
 
+
+/* ══ SIBA (/siba e Definições → SIBA): js/features/siba/ ══
+   Serve todos os aspetos: os tons vêm da V2 quando existem. */
+.hospedes-tabs { align-self: start; }
+.siba-page { display: grid; gap: 16px; min-width: 0; }
+.siba-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.siba-head h2 { margin: 0; font-size: 22px; color: var(--text-main); }
+.siba-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.siba-head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.siba-center { text-align: center; }
+.siba-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; padding: 12px 16px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; color: var(--text-main); background: var(--siba-bg); }
+.siba-note > span { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.siba-note.is-info, .siba-tag.is-info { --siba-bg: var(--v2-info-bg, rgba(74, 127, 165, .14)); --siba-ink: var(--v2-info, #2f5f86); }
+.siba-note.is-ok, .siba-tag.is-ok { --siba-bg: var(--v2-ok-bg, rgba(46, 125, 82, .13)); --siba-ink: var(--v2-ok, #2a6b48); }
+.siba-note.is-warn, .siba-tag.is-warn { --siba-bg: var(--v2-warn-bg, rgba(196, 120, 32, .15)); --siba-ink: var(--v2-warn, #84500f); }
+.siba-note.is-bad, .siba-tag.is-bad { --siba-bg: var(--v2-bad-bg, rgba(176, 48, 48, .12)); --siba-ink: var(--v2-bad, #a02522); }
+.siba-test { flex-wrap: nowrap; border: 1.5px solid var(--siba-ink); color: var(--siba-ink); font-size: 15px; }
+.siba-test svg { flex-shrink: 0; }
+.siba-tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.35; white-space: nowrap;
+  color: var(--siba-ink, var(--text-muted)); background: var(--siba-bg, var(--surface-muted)); }
+.siba-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.siba-kpis.kpi-grid { margin: 0; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.siba-kpis .siba-kpi { display: grid; align-content: start; gap: 2px; text-align: left; font: inherit; cursor: pointer; }
+/* A página redesenha-se a cada ação: sem a entrada animada dos totais. */
+.siba-kpis.kpi-grid .siba-kpi { animation: none; }
+.siba-kpi .kpi-value { margin: 0; }
+.siba-kpi-label { font-size: 13.5px; color: var(--text-muted); }
+.siba-kpi:focus-visible, .siba-who:focus-visible, .siba-copy:focus-visible, .siba-link:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; }
+.siba-filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.siba-filters .siba-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.siba-selects { display: flex; flex-wrap: wrap; gap: 8px; }
+.siba-selects .app-select { min-width: 170px; }
+html:not([data-look]) .siba-head h2 { font-family: 'Playfair Display', serif; }
+html:not([data-look]) .siba-chips .rv2-chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--border-soft); border-radius: 999px; background: var(--branco); color: var(--text-main); font: inherit; font-size: 13px; cursor: pointer; }
+html:not([data-look]) .siba-chips .rv2-chip em { font-style: normal; color: var(--text-muted); }
+html:not([data-look]) .siba-chips .rv2-chip.is-on { background: var(--marca); border-color: var(--marca); color: #fff; }
+html:not([data-look]) .siba-chips .rv2-chip.is-on em { color: inherit; }
+
+#siba-notice:empty { position: absolute; }
+#siba-pagination[hidden] { display: none; }
+.siba-list { padding: 4px 18px; }
+.siba-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(112px, auto); align-items: center; gap: 14px; padding: 12px 0; }
+.siba-row + .siba-row { border-top: 1px solid var(--border-soft); }
+.siba-row .siba-tags { justify-content: flex-end; }
+.siba-who { display: grid; gap: 2px; min-width: 0; padding: 4px 0; border: 0; border-radius: 6px; background: none; color: var(--text-main); font: inherit; text-align: left; cursor: pointer; }
+.siba-who b { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.siba-who:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.siba-who small { font-size: 12.5px; line-height: 1.45; color: var(--text-muted); overflow-wrap: anywhere; }
+.siba-action { justify-content: center; }
+
+.app-dialog.siba-dialog { width: min(620px, 95vw); }
+.siba-dialog .modal-footer { flex-wrap: wrap; }
+.siba-lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.siba-dialog h4 { margin: 0; font-size: 14px; color: var(--text-main); }
+.siba-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.app-dialog .modal-body > .siba-note { font-size: 13.5px; color: var(--text-main); }
+.siba-values { margin: 0; }
+.siba-values > div { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) 36px; align-items: center; gap: 10px; min-height: 40px; border-bottom: 1px solid var(--border-soft); }
+.siba-values dt { font-size: 13px; color: var(--text-muted); }
+.siba-values dd { margin: 0; font-size: 14px; font-weight: 600; color: var(--text-main); overflow-wrap: anywhere; user-select: all; }
+.siba-missing { color: var(--vermelho); font-weight: 500; user-select: none; }
+.siba-copy { display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 9px; background: none; color: var(--text-muted); cursor: pointer; }
+.siba-copy:hover { background: var(--surface-muted); color: var(--text-main); }
+.siba-copy.is-done { color: var(--verde); }
+.siba-history { margin: 6px 0 0; padding: 0; list-style: none; }
+.siba-history li { display: grid; gap: 1px; padding: 7px 0; border-bottom: 1px solid var(--border-soft); font-size: 13.5px; color: var(--text-main); }
+.siba-history small { color: var(--text-muted); font-size: 12.5px; }
+.siba-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.siba-links a, .siba-link { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--marca); font: 600 13px/1.4 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
+.siba-links a:hover, .siba-link:hover { text-decoration: underline; }
+.siba-form .form-group { margin: 0; }
+.siba-form [aria-invalid="true"], .siba-form .is-invalid .app-select-button { border-color: var(--vermelho) !important; }
+.siba-erro { color: var(--vermelho) !important; font-size: 12.5px; }
+.siba-erro:empty { display: none; }
+.siba-dica { font-size: 12px; color: var(--text-muted); }
+
+.siba-config { display: grid; gap: 18px; min-width: 0; }
+.siba-card { display: grid; gap: 14px; }
+.siba-card.pp-card :is(h3, h4, p) { margin: 0; }
+.siba-card h4 { padding-top: 6px; color: var(--text-main); }
+.siba-card.pp-card .pp-fields { margin: 0; }
+.siba-card a { color: var(--marca); }
+.siba-card.pp-card .pp-check { margin: 0; align-items: flex-start; font-weight: 500; }
+.siba-card.pp-card .pp-check span { display: grid; gap: 2px; }
+.siba-card small { font-size: 12.5px; font-weight: 400; line-height: 1.5; color: var(--text-muted); }
+.siba-card .siba-note { color: var(--text-main); }
+.siba-card.pp-card input[type="radio"] { flex: 0 0 20px; width: 20px; min-width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--marca); }
+.siba-card input[hidden] { display: none; }
+.siba-card [aria-invalid="true"] { border-color: var(--vermelho) !important; }
+.siba-options { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.siba-options legend { padding: 0 0 10px; font-weight: 600; color: var(--text-main); }
+.siba-places { display: grid; gap: 10px; padding-left: 32px; }
+.siba-places[hidden], #siba-key-saved[hidden] { display: none; }
+.siba-registos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.siba-key { display: grid; align-content: start; gap: 8px; min-width: 0; }
+#siba-key-saved { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.siba-help summary { font-weight: 600; color: var(--text-main); cursor: pointer; }
+.siba-help > :not(summary) { margin-top: 10px; }
+
+@media (max-width: 760px) {
+  .siba-kpis.kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .siba-head-actions, .siba-head-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .siba-filters .siba-chips { flex-wrap: nowrap; max-width: 100%; margin: 0 -4px; padding: 2px 4px; overflow-x: auto; scrollbar-width: none; }
+  html .siba-page .siba-chips .rv2-chip { flex: none; min-height: 40px; white-space: nowrap; }
+  .siba-filters, .siba-selects { min-width: 0; width: 100%; }
+  .siba-selects .app-select { flex: 1 1 140px; min-width: 0; }
+  .siba-list { padding: 4px 14px; }
+  .siba-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .siba-row .siba-tags { justify-content: flex-start; }
+  .siba-row .siba-action { min-height: 44px; }
+  .siba-values > div { grid-template-columns: minmax(0, 1fr) 44px; gap: 0 10px; padding: 6px 0; }
+  .siba-values dt, .siba-values dd { grid-column: 1; }
+  .siba-copy { grid-column: 2; grid-row: 1 / span 2; width: 44px; height: 44px; }
+  .siba-dialog .modal-footer .btn { flex: 1 1 100%; justify-content: center; min-height: 44px; white-space: normal; }
+  .siba-registos { grid-template-columns: minmax(0, 1fr); }
+}

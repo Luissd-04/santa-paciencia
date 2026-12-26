@@ -31,6 +31,11 @@
             </div>
             <div class="settings-nav-group">
               <span class="settings-nav-title">Gestão</span>
+              <button type="button" class="settings-tab" data-settings-tab="siba" data-owner-only="true" data-on-click="settings-open-siba">
+                <i data-lucide="landmark"></i>
+                <span class="settings-tab-text"><strong>SIBA</strong><small>Boletins dos hóspedes estrangeiros</small></span>
+                <i data-lucide="chevron-right" class="settings-tab-chevron"></i>
+              </button>
               <button type="button" class="settings-tab" data-manager-only="true" data-settings-tab="fornecedores" data-on-click="index-switch-settings-tab-a97cb74">
                 <i data-lucide="truck"></i>
                 <span class="settings-tab-text"><strong>Fornecedores</strong><small>Lista usada nas despesas</small></span>
@@ -48,6 +53,7 @@
           </button>
 
           <div class="settings-panel" id="settings-payments"><div id="pp-content"></div></div>
+          <div class="settings-panel" id="settings-siba"><div id="siba-config" class="siba-config"></div></div>
           <div class="settings-panel active" id="settings-gcal">
 
             <!-- Gmail para envio de emails: o gestor vê o estado; ligar é do proprietário -->

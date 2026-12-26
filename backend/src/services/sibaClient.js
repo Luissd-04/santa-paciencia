@@ -10,10 +10,20 @@ const SOAP_ACTION = '"http://sef.pt/EntregaBoletinsAlojamento"';
 const MAX_RESPONSE_BYTES = 64 * 1024;
 const refuse = message => { throw require('./httpError').httpError(message, 409, { code: 'SIBA_ENDPOINT' }); };
 
+// Interruptor da instalação: sem SIBA_SENDING_ENABLED=true nada sai, nem para o
+// ambiente de testes. A fila confirma-o antes de reservar o boletim e o número
+// de ficheiro; `endpoint` e `deliver` voltam a confirmar.
+const SENDING_OFF = 'O envio pela aplicação está desligado. Comunique no portal do SIBA e marque aqui o boletim como comunicado.';
+const sendingEnabled = () => process.env.SIBA_SENDING_ENABLED === 'true';
+function assertSending() {
+  if (!sendingEnabled()) throw require('./httpError').httpError(SENDING_OFF, 409, { code: 'SIBA_SENDING_OFF', details: { reason: 'sending_off' } });
+}
+
 // SIBA_ENDPOINT_OVERRIDE só serve aos testes: recusado em produção e só para
 // esta máquina. Fora de produção não se fala com o serviço oficial real, e nos
 // testes automáticos com nenhum dos dois.
 function endpoint(environment) {
+  assertSending();
   const override = String(process.env.SIBA_ENDPOINT_OVERRIDE || '').trim();
   const production = process.env.NODE_ENV === 'production';
   if (override) {
@@ -50,6 +60,7 @@ async function readLimited(response) {
 // Resultado: { state: 'sent'|'rejected'|'failed'|'uncertain', code, description, httpStatus }.
 // «uncertain»: o pedido pode ter sido aceite; não se repete às cegas.
 async function deliver({ url, nipc, establishment, accessKey, xml }) {
+  assertSending();
   let response, body;
   try {
     response = await fetch(url, {
@@ -79,4 +90,4 @@ async function deliver({ url, nipc, establishment, accessKey, xml }) {
   return { state: 'uncertain', code: 'UNEXPECTED', description: 'O SIBA deu uma resposta inesperada. O boletim pode ter sido recebido.', httpStatus };
 }
 
-module.exports = { ENDPOINTS, MAX_RESPONSE_BYTES, endpoint, deliver };
+module.exports = { SENDING_OFF, sendingEnabled, assertSending, ENDPOINTS, MAX_RESPONSE_BYTES, endpoint, deliver };

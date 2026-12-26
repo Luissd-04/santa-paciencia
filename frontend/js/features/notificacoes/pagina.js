@@ -17,6 +17,7 @@ AppModules.define('notificacoes', {
 const GROUPS = [
   ['reservas', 'Reservas', 'calendar-check', 'info', ['checkin_today', 'checkout_today', 'checkin_tomorrow', 'pending', 'request_expiring', 'double_booking']],
   ['pagamentos', 'Pagamentos', 'credit-card', 'warn', ['unpaid', 'payment_review', 'cancelled_money', 'payment_to_review', 'payment_received', 'payment_issue', 'payment_refunded', 'awaiting_payment', 'payment_expiring']],
+  ['siba', 'SIBA', 'landmark', 'warn', ['siba_overdue', 'siba_due', 'siba_rejected', 'siba_uncertain', 'siba_review']],
   ['tarefas', 'Tarefas', 'list-checks', 'violet', ['important_task']],
   ['sistema', 'Sistema', 'settings', 'bad', []],
 ];
