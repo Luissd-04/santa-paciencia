@@ -83,7 +83,9 @@ router.delete('/google', requireAuth, async (req, res) => {
 });
 
 // ── GMAIL OAUTH ──
-router.get('/google-email', requireAuth, requireRole('manager'), (req, res) => {
+// Ligar e desligar é só do proprietário: por esta caixa saem também os emails
+// de conta (recuperar a palavra-passe), incluindo os dele.
+router.get('/google-email', requireAuth, requireRole('owner'), (req, res) => {
   if (!process.env.GOOGLE_EMAIL_REDIRECT_URI) {
     return res.status(500).send('GOOGLE_EMAIL_REDIRECT_URI não configurado no .env');
   }
@@ -97,7 +99,7 @@ router.get('/google-email', requireAuth, requireRole('manager'), (req, res) => {
   res.redirect(authUrl);
 });
 
-router.get('/google-email/callback', oauthCallbackLimiter, requireAuth, requireRole('manager'), async (req, res) => {
+router.get('/google-email/callback', oauthCallbackLimiter, requireAuth, requireRole('owner'), async (req, res) => {
   if (!verifyOAuthState(req, res, 'email')) return;
   const { code } = req.query;
   if (!code) return res.status(400).send('Código de autorização em falta.');
@@ -127,7 +129,7 @@ router.get('/google-email/callback', oauthCallbackLimiter, requireAuth, requireR
     } catch { /* não crítico */ }
 
     saveEmailTokens(req.user.organization_id, tokens, email);
-    console.log(`✅ Gmail ligado: ${email}`);
+    require('../services/auditLog').recordAudit({ organizationId: req.user.organization_id, userId: req.user.id, action: 'integration.gmail_connected' });
     res.send(`
       <html><body style="font-family:sans-serif;text-align:center;padding:50px;">
         <h1>✅ Gmail ligado!</h1>
@@ -147,7 +149,7 @@ router.get('/google-email/status', requireAuth, requireRole('manager'), (req, re
   res.json({ success: true, data: info });
 });
 
-router.delete('/google-email', requireAuth, requireRole('manager'), (req, res) => {
+router.delete('/google-email', requireAuth, requireRole('owner'), (req, res) => {
   deleteEmailTokens(req.user.organization_id);
   require('../services/auditLog').recordAudit({ organizationId: req.user.organization_id, userId: req.user.id, action: 'integration.gmail_disconnected' });
   res.json({ success: true, message: 'Gmail desligado' });

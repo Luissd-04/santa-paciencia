@@ -179,8 +179,10 @@ router.post('/email/send', requireAuth, requireRole('manager'), async (req, res)
 });
 
 router.get('/email/inbox', requireAuth, requireRole('manager'), async (req, res) => {
-  const { to_email, max, page_token } = req.query;
-  if (!to_email || typeof to_email !== 'string') return res.status(400).json({ success: false, error: 'to_email é obrigatório.' });
+  const { max, page_token } = req.query;
+  const mailbox = require('../services/guestMailbox');
+  const to_email = mailbox.normalizeAddress(req.query.to_email);
+  if (!to_email) return res.status(400).json({ success: false, error: 'to_email tem de ser um endereço de email válido.' });
   // Paginação validada na fronteira: máx. 1–50 mensagens e token como texto curto.
   const maxResults = Math.min(50, Math.max(1, Math.trunc(Number(max)) || 25));
   if (page_token !== undefined && (typeof page_token !== 'string' || page_token.length > 512)) {
@@ -190,6 +192,10 @@ router.get('/email/inbox', requireAuth, requireRole('manager'), async (req, res)
   const { getAuthenticatedEmailClient, getEmailConnectionInfo } = require('../config/googleEmail');
   const info = getEmailConnectionInfo(req.user.organization_id);
   if (!info.connected) return res.json({ success: true, data: { messages: [], needs_reauth: false } });
+  // Só conversas com hóspedes, nunca os emails de conta da equipa (guestMailbox.js).
+  if (!mailbox.canReadConversation(req.user.organization_id, to_email, info.email)) {
+    return res.json({ success: true, data: { messages: [], next_page_token: null } });
+  }
 
   try {
     const auth = getAuthenticatedEmailClient(req.user.organization_id);
@@ -224,8 +230,9 @@ router.get('/email/inbox', requireAuth, requireRole('manager'), async (req, res)
 
     const myEmail = (info.email || '').toLowerCase();
 
+    const accounts = mailbox.accountAddresses(req.user.organization_id);
     // Uma mensagem malformada não pode deitar abaixo a conversa toda.
-    const messages = rawMessages.map(msg => {
+    const messages = rawMessages.filter(msg => mailbox.isGuestMessage(req.user.organization_id, msg, { mailbox: info.email, contact: to_email, accounts })).map(msg => {
       try { return mapGmailMessage(msg, myEmail); } catch { return null; }
     }).filter(Boolean).sort((a, b) => (Date.parse(a.date) || 0) - (Date.parse(b.date) || 0));
 
@@ -242,12 +249,19 @@ router.get('/email/inbox', requireAuth, requireRole('manager'), async (req, res)
 /* Download/preview de um anexo de uma mensagem Gmail (referenciado no histórico) */
 router.get('/email/attachment', requireAuth, requireRole('manager'), async (req, res) => {
   const { message_id, attachment_id, filename } = req.query;
-  if (!message_id || !attachment_id) {
+  if (![message_id, attachment_id].every(id => typeof id === 'string' && /^[\w-]+$/.test(id))) {
     return res.status(400).json({ success: false, error: 'message_id e attachment_id são obrigatórios.' });
   }
   try {
-    const { getAuthenticatedEmailClient } = require('../config/googleEmail');
+    const { getAuthenticatedEmailClient, getEmailConnectionInfo } = require('../config/googleEmail');
     const auth = getAuthenticatedEmailClient(req.user.organization_id);
+    const message = await auth.request({
+      url: `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(message_id)}`,
+      params: { format: 'metadata' },
+    });
+    if (!require('../services/guestMailbox').isGuestMessage(req.user.organization_id, message.data, { mailbox: getEmailConnectionInfo(req.user.organization_id).email })) {
+      return res.status(404).json({ success: false, error: 'Anexo não encontrado.' });
+    }
     const r = await auth.request({
       url: `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(message_id)}/attachments/${encodeURIComponent(attachment_id)}`,
     });

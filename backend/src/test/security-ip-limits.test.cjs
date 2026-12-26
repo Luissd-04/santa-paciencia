@@ -74,7 +74,10 @@ test('anexos de emails recebidos saem como dados, numa caixa isolada', async () 
   const html = Buffer.from('<script>alert(1)</script>').toString('base64url');
   const gmail = require('../config/googleEmail');
   const original = gmail.getAuthenticatedEmailClient;
-  gmail.getAuthenticatedEmailClient = () => ({ request: async () => ({ data: { data: html } }) });
+  // Mensagem de um hóspede da casa (as outras não se abrem: test/data-exposure.test.cjs).
+  db.prepare("INSERT INTO guests(id, organization_id, name, email) VALUES ('g-anexo', ?, 'Hóspede', 'hospede-anexo@example.invalid')").run(org.id);
+  gmail.getAuthenticatedEmailClient = () => ({ request: async ({ url }) => ({ data: /\/attachments\//.test(url) ? { data: html }
+    : { payload: { headers: [{ name: 'From', value: 'hospede-anexo@example.invalid' }] } } }) });
   try {
     const r = await fetch(`${base}/auth/email/attachment?message_id=m1&attachment_id=a1&filename=${encodeURIComponent('fatura "x".html')}`, {
       headers: { Cookie: `${auth.SESSION_COOKIE}=${session}` },

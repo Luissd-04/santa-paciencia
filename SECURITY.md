@@ -55,6 +55,15 @@ Usar sempre dados sintéticos nos testes.
   existência da conta;
 - anexos de emails recebidos servidos como dados, com CSP `sandbox`;
 - staff sem acesso a tokens de reservas nem aos links iCal das plataformas;
+- staff sem dados de identificação dos hóspedes (documento, NIF, nascimento,
+  morada, email) nem valores em dinheiro: `middleware/staffResponse.js`, com um
+  teste que percorre as rotas (`test/data-exposure.test.cjs`);
+- Gmail ligado: a app só abre conversas com hóspedes conhecidos e nunca os
+  emails de conta da equipa (`services/guestMailbox.js`); ligar e desligar é só
+  do proprietário; a recuperação da palavra-passe só sai por uma organização
+  onde a pessoa tem o seu papel mais alto;
+- organização suspensa não recebe reservas novas (o portal de quem já reservou
+  continua a abrir);
 - limites de tamanho distintos para JSON, uploads e importação de backups;
 - containers sem privilégios, filesystem read-only e porta ligada ao loopback;
 - testes automatizados de autenticação, isolamento, CSP, dependências e HTTP.

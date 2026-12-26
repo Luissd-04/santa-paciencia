@@ -51,6 +51,7 @@ const LABELS = {
   'guest.anonymized': () => 'anonimizou os dados de um hóspede',
   'accommodation.deleted': (e) => `apagou um alojamento${e.meta.reservations_deleted ? ` e ${plural(e.meta.reservations_deleted, 'reserva', 'reservas')}` : ''}`,
   'integration.calendar_disconnected': () => 'desligou o Google Calendar',
+  'integration.gmail_connected': () => 'ligou o Gmail',
   'integration.gmail_disconnected': () => 'desligou o Gmail',
   'integration.tasks_disconnected': () => 'desligou o Google Tasks',
   'settings.payment_policy_changed': () => 'mudou a política de pagamentos e cancelamentos',

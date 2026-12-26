@@ -34,7 +34,7 @@ async function getAvailability(req, res, next) {
 // GET /api/reservations
 async function getAll(req, res, next) {
   try {
-    const result = require('../services/listQueries').listReservations(req.user.organization_id, req.query);
+    const result = require('../services/listQueries').listReservations(req.user.organization_id, require('../middleware/staffResponse').listQuery(req));
     res.json({ success: true, ...result });
   } catch (error) { next(error); }
 }

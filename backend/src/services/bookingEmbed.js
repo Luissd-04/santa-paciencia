@@ -115,7 +115,7 @@ function embedFor(slug) {
   const organizationId = place?.organization_id;
   if (!organizationId) return null;
   const policy = require('./orgPolicy');
-  if (!policy.publicPagesAllowed(organizationId)) return null;
+  if (!policy.newBookingsAllowed(organizationId)) return null;
   const available = planAllows(organizationId);
   return { organizationId, placeColor: place.color || null, available, origins: available ? storedOrigins(organizationId) : [] };
 }

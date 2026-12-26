@@ -15,7 +15,7 @@ function hidePublicPage(res) {
 router.param('slug', (req, res, next, slug) => {
   const { db } = require('../config/database');
   const row = db.prepare('SELECT organization_id FROM accommodations WHERE public_slug = ?').get(String(slug));
-  if (row && !require('../services/orgPolicy').publicPagesAllowed(row.organization_id)) return hidePublicPage(res);
+  if (row && !require('../services/orgPolicy').newBookingsAllowed(row.organization_id)) return hidePublicPage(res);
   next();
 });
 router.param('token', (req, res, next, token) => {

@@ -12,6 +12,9 @@ filtros, barra lateral, entre outros) está concluída — ver `git log 9a033e7.
 
 _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HEAD`)_
 
+- **Emails de conta por uma caixa da plataforma:** a recuperação da palavra-passe sai pelo Gmail de cada cliente. Um proprietário consegue ler o link de quem trabalha para ele, e sem Gmail ligado o email não sai (sem aviso). Precisa de um remetente próprio (SMTP ou serviço de envio).
+- Site (`site/`): `npm audit` acusa `svgo`/`css-select`, dependências do Astro ainda sem correção compatível. Só correm ao construir o site, com os nossos ficheiros.
+
 ## Antes de publicar a revisão de 23–24/11
 
 - Publicar primeiro em testes: há migrações novas (área do proprietário, vistas, recortes, portal, reservas no site).
