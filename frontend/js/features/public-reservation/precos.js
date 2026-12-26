@@ -5,6 +5,7 @@ AppModules.define('booking', {
   quote: { get: () => quote },
   recalc: { get: () => recalc },
 });
+const { t, plural } = window.GuestI18n;
 
 function specialRate(unit, birthDate, index) {
   const ci = AppModules.booking.iso(AppModules.booking.$('pb-checkin').value) || window.ReservationDates.localIso();
@@ -12,8 +13,8 @@ function specialRate(unit, birthDate, index) {
   if (age === null) return null;
   const included = Math.max(1, Math.min(unit.base_guests_included || 2, unit.max_guests || 2));
   if (index < included) return null;
-  if (age <= unit.baby_age_limit) return { label: 'Preço de bebé aplicado', price: unit.baby_price || 0 };
-  if (age > unit.baby_age_limit && age < unit.child_age_limit) return { label: 'Preço de criança aplicado', price: unit.child_price || 0 };
+  if (age <= unit.baby_age_limit) return { label: t('Preço de bebé aplicado'), price: unit.baby_price || 0 };
+  if (age > unit.baby_age_limit && age < unit.child_age_limit) return { label: t('Preço de criança aplicado'), price: unit.child_price || 0 };
   return null;
 }
 
@@ -71,10 +72,10 @@ function recalc() {
   const hasDates = !!n;
 
   AppModules.booking.$('summary-guests').textContent = children > 0
-    ? `${adults} adulto${adults !== 1 ? 's' : ''} · ${children} criança${children !== 1 ? 's' : ''}`
-    : `${adults} adulto${adults !== 1 ? 's' : ''}`;
+    ? `${plural(adults, 'adulto', 'adultos')} · ${plural(children, 'criança', 'crianças')}`
+    : plural(adults, 'adulto', 'adultos');
   AppModules.booking.$('summary-dates').textContent = AppModules.booking.iso(AppModules.booking.$('pb-checkin').value) && AppModules.booking.iso(AppModules.booking.$('pb-checkout').value) ? `${window.ReservationDates.formatDayLabel(AppModules.booking.iso(AppModules.booking.$('pb-checkin').value), { year: true })} → ${window.ReservationDates.formatDayLabel(AppModules.booking.iso(AppModules.booking.$('pb-checkout').value), { year: true })}` : '-';
-  AppModules.booking.$('summary-nights').textContent = n ? `${n} noite${n !== 1 ? 's' : ''}` : '-';
+  AppModules.booking.$('summary-nights').textContent = n ? plural(n, 'noite', 'noites') : '-';
 
   document.querySelectorAll('.summary-row.muted:not(#summary-discount-row)').forEach(row => row.style.display = hasDates ? '' : 'none');
   const totalRow = document.querySelector('.summary-total');
@@ -84,7 +85,7 @@ function recalc() {
   // turística sozinha, ex. 18,00 €, com o nome da casa ocupada).
   const selection = AppModules.booking.selectionAvailability();
   if ((!isPropertySelected && !unit) || (selection && !selection.available)) {
-    AppModules.booking.$('summary-unit').textContent = 'Escolha um quarto';
+    AppModules.booking.$('summary-unit').textContent = t('Escolha um quarto');
     AppModules.booking.$('summary-media').style.backgroundImage = '';
     AppModules.booking.$('summary-media').hidden = true;
     document.querySelectorAll('.summary-row.muted:not(#summary-discount-row)').forEach(row => row.style.display = 'none');
@@ -94,7 +95,7 @@ function recalc() {
   }
 
   if (isPropertySelected) {
-    AppModules.booking.$('summary-unit').textContent = AppModules.booking.state.property?.name || 'Alojamento completo';
+    AppModules.booking.$('summary-unit').textContent = AppModules.booking.state.property?.name || t('Alojamento completo');
     const propertyImage = AppModules.booking.state.property?.images?.[0]?.url;
     AppModules.booking.$('summary-media').hidden = !propertyImage;
     AppModules.booking.$('summary-media').style.backgroundImage = propertyImage ? `url(${JSON.stringify(AppModules.booking.mediaThumb(propertyImage, 1024))})` : '';
@@ -133,12 +134,12 @@ function recalc() {
 
 function updateRateHints(unit) {
   const main = specialRate(unit, AppModules.booking.$('pb-birth').value, 0);
-  AppModules.booking.$('pb-main-rate').textContent = main ? `${main.label} · ${AppModules.booking.fmtCurrency(main.price)}/noite` : '';
+  AppModules.booking.$('pb-main-rate').textContent = main ? `${main.label} · ${t`${AppModules.booking.fmtCurrency(main.price)}/noite`}` : '';
   document.querySelectorAll('.extra-guest-box').forEach((box, idx) => {
     const hint = box.querySelector('.rate-hint');
     if (!hint) return; // acompanhante só com o nome (versão nova)
     const info = specialRate(unit, box.querySelector('[data-field="birth_date"]').value, idx + 1);
-    hint.textContent = info ? `${info.label} · ${AppModules.booking.fmtCurrency(info.price)}/noite` : '';
+    hint.textContent = info ? `${info.label} · ${t`${AppModules.booking.fmtCurrency(info.price)}/noite`}` : '';
   });
 }
 

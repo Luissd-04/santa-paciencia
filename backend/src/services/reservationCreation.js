@@ -12,7 +12,7 @@ const COLUMNS = new Set([
   'guest_id', 'accommodation_id', 'check_in', 'check_out', 'nights', 'num_guests', 'num_adults', 'num_children',
   'total_amount', 'breakfast_included', 'tourist_tax', 'channel', 'payment_method', 'payment_date', 'notes',
   'license_number', 'guests_data', 'nightly_prices', 'accommodations_data', 'price_edited_at', 'price_edited_by_user_id',
-  'status', 'public_token', 'precheckin_token', 'precheckin_token_expires_at', 'arrival_time', 'guest_snapshot', 'children_ages',
+  'status', 'public_token', 'precheckin_token', 'precheckin_token_expires_at', 'arrival_time', 'guest_snapshot', 'children_ages', 'guest_language', 'guest_language_source',
 ]);
 const SOURCES = {
   // A equipa escolhe o estado; os pagamentos e a política acertam-no.
@@ -36,7 +36,10 @@ function create(organizationId, fields, { source, actorUserId = null, voucher = 
   if (unknown.length) throw new Error(`Campos de reserva desconhecidos: ${unknown.join(', ')}`);
 
   const id = newReservationId();
-  const row = { status: 'confirmada', channel: 'direto', ...fields };
+  // Língua dos emails: quem não a indicou fica com o palpite pela ficha do hóspede.
+  const guest = fields.guest_language ? null : db.prepare('SELECT country, nationality, phone FROM guests WHERE id = ? AND organization_id = ?').get(fields.guest_id, organizationId);
+  const guess = fields.guest_language ? null : require('./guestLanguage').decide(guest || {});
+  const row = { status: 'confirmada', channel: 'direto', ...(guess && { guest_language: guess.language, guest_language_source: guess.source }), ...fields };
   const keys = Object.keys(row);
   db.prepare(`INSERT INTO reservations (id, organization_id, ${keys.join(', ')}, amount_paid, payment_status)
     VALUES (?, ?, ${keys.map(() => '?').join(', ')}, 0, 'pendente')`).run(id, organizationId, ...keys.map(key => row[key]));

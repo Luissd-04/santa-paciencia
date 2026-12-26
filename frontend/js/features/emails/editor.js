@@ -182,8 +182,20 @@ function toggleAddMenu() {
 }
 
 // ── Línguas ──
-// As traduções ainda não são usadas no envio: os hóspedes recebem sempre o
-// texto em português. A nota diz isso enquanto não houver envio por língua.
+// Cada hóspede recebe o email na sua língua: o texto da organização nessa língua
+// ou, sem ele, o de origem (default_translations). Com o português
+// personalizado e sem tradução sua, segue o português (templateContent).
+// Tradução guardada antes de as traduções serem enviadas.
+const oldDraft = (t, lang) => Boolean(t[D().langField(lang, 'body')] || t[D().langField(lang, 'subject')]) && !String(t.own_translations || '').split(',').includes(lang);
+function langNote(t, lang) {
+  if (!t?.default_translations?.[lang]) return 'As traduções nesta língua ainda não são usadas no envio.';
+  if (oldDraft(t, lang)) return 'Rascunho antigo, que não segue para os hóspedes. Reveja, altere e guarde para o usar.';
+  if (t.customized) return 'Personalizou o texto em português: sem o assunto e o texto nesta língua, os hóspedes recebem o seu texto em português.';
+  return 'Este texto segue para os hóspedes desta língua. Sem alterações suas, vai o texto de origem.';
+}
+function langText(t, lang, field) {
+  return t?.[D().langField(lang, field)] || (lang === 'pt' ? t?.[field] : !t?.customized && t?.default_translations?.[lang]?.[field]) || '';
+}
 function langSelectHtml() {
   return `<label class="emed2-lang">${ic('languages', 14)}
     <select class="form-control emed2-inline" id="et-lang" data-on-change="emails-switch-email-lang-select" aria-label="Língua do texto">
@@ -198,17 +210,16 @@ function switchEmailLang(lang) {
   loadSegments();
   const t = current();
   const subj = document.getElementById('et-subject');
-  if (subj) subj.value = t?.[D().langField(lang, 'subject')] || '';
+  if (subj) subj.value = langText(t, lang, 'subject');
   const note = document.getElementById('et-lang-note');
-  if (note) note.hidden = lang === 'pt';
+  if (note) { note.hidden = lang === 'pt'; note.textContent = langNote(t, lang); }
   D().updateEmailPreview();
 }
 
 function loadSegments() {
   const t = current();
   const lang = D().emailLang;
-  const body = t?.[D().langField(lang, 'body')] || (lang === 'pt' ? t?.body : '') || '';
-  segments = D().parseEmailBody(body, D().emailBlockNames);
+  segments = D().parseEmailBody(langText(t, lang, 'body'), D().emailBlockNames);
   renderSegments();
 }
 
@@ -224,8 +235,12 @@ function syncEditorToTemplate() {
   readSegmentsFromDom();
   const lang = D().emailLang;
   const subjEl = document.getElementById('et-subject');
-  if (subjEl) t[D().langField(lang, 'subject')] = subjEl.value;
-  t[D().langField(lang, 'body')] = D().serializeEmailBody(segments);
+  // Texto igual ao de origem não se grava: continua a acompanhar o de origem.
+  const source = t.customized ? null : t.default_translations?.[lang];
+  const own = (value, original) => (original && value.trim() === original.trim() ? '' : value);
+  const originalBody = source ? D().serializeEmailBody(D().parseEmailBody(source.body, D().emailBlockNames)) : '';
+  if (subjEl) t[D().langField(lang, 'subject')] = own(subjEl.value, source?.subject);
+  t[D().langField(lang, 'body')] = own(D().serializeEmailBody(segments), originalBody);
 }
 
 // ── O que falta no alojamento (dados de todos os emails) ──
@@ -296,7 +311,7 @@ async function selectTemplate(slug) {
 
         <section class="emed2-section">
           <div class="emed2-label-row"><span class="emed2-label">Conteúdo</span>${langSelectHtml()}</div>
-          <p class="emed2-note" id="et-lang-note" hidden>As traduções ainda não são usadas no envio: os hóspedes recebem sempre o texto em português.</p>
+          <p class="emed2-note" id="et-lang-note" hidden></p>
           <div class="emb-list" id="et-blocks"></div>
           <div class="emb-add">
             <button type="button" class="emb-add-btn" ${AppActions.attrs('click', 'emails-segment-add-menu', [])}>${ic('plus', 15)} Acrescentar texto ou bloco</button>

@@ -49,23 +49,38 @@ function daysBetween(from, to) {
 
 // Datas curtas para avisos e listas: «3 jul», com o ano só quando não é o
 // atual; um intervalo no mesmo mês junta os dias («3 → 6 jul»).
-const SHORT_MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-function shortDate(day, { year = null, today = localDay() } = {}) {
+// Em francês e alemão o mês vai por extenso: abreviado leva ponto, que ficaria
+// duplicado no fim das frases.
+const SHORT_MONTHS = {
+  pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
+  fr: ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'],
+  de: ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+};
+const dayNumber = (day, lang) => (lang === 'de' ? `${day}.` : `${day}`);
+function shortDate(day, { year = null, today = localDay(), lang = 'pt' } = {}) {
   const [y, m, d] = String(day).slice(0, 10).split('-').map(Number);
   const showYear = year ?? String(y) !== today.slice(0, 4);
-  return `${d} ${SHORT_MONTHS[m - 1]}${showYear ? ` ${y}` : ''}`;
+  return `${dayNumber(d, lang)} ${(SHORT_MONTHS[lang] || SHORT_MONTHS.pt)[m - 1]}${showYear ? ` ${y}` : ''}`;
 }
 // «sáb, 14 nov» (dia da semana abreviado, sem ponto).
-const SHORT_WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const SHORT_WEEKDAYS = {
+  pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+  es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'],
+  fr: ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'],
+  de: ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'],
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
 function weekdayDate(day, options = {}) {
   const [y, m, d] = String(day).slice(0, 10).split('-').map(Number);
-  return `${SHORT_WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}, ${shortDate(day, options)}`;
+  return `${(SHORT_WEEKDAYS[options.lang] || SHORT_WEEKDAYS.pt)[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}${options.lang === 'fr' ? '' : ','} ${shortDate(day, options)}`;
 }
-function shortRange(from, to, { today = localDay() } = {}) {
+function shortRange(from, to, { today = localDay(), lang = 'pt' } = {}) {
   const crossesYear = from.slice(0, 4) !== to.slice(0, 4);
   const year = crossesYear || from.slice(0, 4) !== today.slice(0, 4);
-  if (!crossesYear && from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8, 10))} → ${shortDate(to, { year, today })}`;
-  return `${shortDate(from, { year, today })} → ${shortDate(to, { year, today })}`;
+  if (!crossesYear && from.slice(0, 7) === to.slice(0, 7)) return `${dayNumber(Number(from.slice(8, 10)), lang)} → ${shortDate(to, { year, today, lang })}`;
+  return `${shortDate(from, { year, today, lang })} → ${shortDate(to, { year, today, lang })}`;
 }
 
 module.exports = { businessTimeZone, localDay, localTime, zonedDateTime, addDays, daysBetween, shortDate, shortRange, weekdayDate };

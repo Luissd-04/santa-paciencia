@@ -5,6 +5,9 @@
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
   const MONTHS_SHORT = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
 
+  // Páginas do hóspede em inglês (i18n.js); no backoffice o texto não muda.
+  const T = text => window.GuestI18n?.t(text) ?? text;
+
   // Em ecrãs de toque o seletor nativo do sistema é melhor — não o substituímos.
   const NATIVE = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 
@@ -160,7 +163,7 @@
     pop.className = 'date-pop';
     pop.tabIndex = -1;
     pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-label', 'Calendário');
+    pop.setAttribute('aria-label', T('Calendário'));
     pop.innerHTML = cur.view === 'days' ? viewDays()
       : cur.view === 'months' ? viewMonths()
         : viewYears();
@@ -185,17 +188,17 @@
 
   function headHtml(prevNav, caption, nextNav, capNav) {
     return '<div class="date-head">' +
-      `<button type="button" class="dp-nav" data-nav="${prevNav}" aria-label="Anterior">‹</button>` +
+      `<button type="button" class="dp-nav" data-nav="${prevNav}" aria-label="${T('Anterior')}">‹</button>` +
       `<button type="button" class="dp-caption" data-nav="${capNav}">${caption}</button>` +
-      `<button type="button" class="dp-nav" data-nav="${nextNav}" aria-label="Seguinte">›</button>` +
+      `<button type="button" class="dp-nav" data-nav="${nextNav}" aria-label="${T('Seguinte')}">›</button>` +
       '</div>';
   }
 
   function footHtml(b) {
     const todayOff = disabledIso(todayIso(), b);
     return '<div class="date-foot">' +
-      `<button type="button" class="dp-foot-btn" data-act="today"${todayOff ? ' disabled' : ''}>Hoje</button>` +
-      '<button type="button" class="dp-foot-btn dp-foot-clear" data-act="clear">Limpar</button>' +
+      `<button type="button" class="dp-foot-btn" data-act="today"${todayOff ? ' disabled' : ''}>${T('Hoje')}</button>` +
+      `<button type="button" class="dp-foot-btn dp-foot-clear" data-act="clear">${T('Limpar')}</button>` +
       '</div>';
   }
 
@@ -208,8 +211,8 @@
     const offset = (new Date(y, m, 1).getDay() + 6) % 7;
     const total = new Date(y, m + 1, 0).getDate();
 
-    let h = headHtml('pm', `${MONTHS[m]} ${y}`, 'nm', 'to-months');
-    h += '<div class="date-week"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span><span>D</span></div>';
+    let h = headHtml('pm', `${T(MONTHS[m])} ${y}`, 'nm', 'to-months');
+    h += `<div class="date-week">${T('S T Q Q S S D').split(' ').map(d => `<span>${d}</span>`).join('')}</div>`;
     h += '<div class="date-grid" role="grid">';
     for (let i = 0; i < offset; i++) h += '<span class="dp-day dp-pad"></span>';
     for (let d = 1; d <= total; d++) {
@@ -238,7 +241,7 @@
     let h = headHtml('py', String(y), 'ny', 'to-years');
     h += '<div class="dp-grid-my">';
     MONTHS_SHORT.forEach((mon, i) => {
-      h += `<button type="button" class="dp-cell${i === cur.month.getMonth() ? ' selected' : ''}" data-month="${i}">${mon}</button>`;
+      h += `<button type="button" class="dp-cell${i === cur.month.getMonth() ? ' selected' : ''}" data-month="${i}">${T(mon)}</button>`;
     });
     h += '</div>';
     h += footHtml(bounds());
@@ -443,7 +446,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'birth-date-picker-btn';
-      btn.setAttribute('aria-label', 'Abrir calendário');
+      btn.setAttribute('aria-label', T('Abrir calendário'));
       btn.innerHTML = '<i data-lucide="calendar-days"></i>';
       btn.addEventListener('click', e => { e.stopPropagation(); openFn(); });
       wrap.appendChild(btn);

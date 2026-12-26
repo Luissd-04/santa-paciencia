@@ -94,7 +94,9 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 
 ## Para mais tarde
 
-- **Inglês nas páginas do hóspede, emails e Stripe** (auditoria de 25/11, ponto 2; maqueta 7 aprovada): língua guardada na reserva, seletor PT/EN, listas de países PT/EN.
+- **Línguas do hóspede (feito em 26/12/2026; falta rever):** páginas em PT/EN e emails de origem em PT/EN/ES/FR/DE. Falta: alguém fluente ler espanhol, francês e alemão; rever os textos legais em inglês; campo na ficha da reserva para a equipa corrigir a língua (precisa de maqueta).
+- Tradução automática dos emails personalizados: adiada pelo utilizador (26/12/2026).
+- Email «Reserva aceite»: com o valor total por pagar, o texto mostra o prazo do sinal e o resumo mostra outra data. Confirmar se é só dos dados de exemplo.
 
 - **Condições gerais da reserva (à espera da opinião do cliente):** documento formal versionado com PDF, aceite antes de pagar; privacidade como «tomei conhecimento» com versão; marketing opcional. Maqueta pronta.
 - **Documentos e aceitações do hóspede:** política de privacidade completa (art. 13.º); regras da casa aceites no pré-check-in; Livro de Reclamações Eletrónico e resolução alternativa de litígios no site, portal e emails; secção «Documentos» no portal. Validar textos com jurista.
@@ -102,4 +104,3 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 - **Sites para clientes:** gerador de sites a partir dos dados da plataforma — avaliar só quando a plataforma estiver estável e houver procura. Até lá, a página de reservas serve de mini-site para quem não tem site; sites à medida em WordPress como serviço avulso.
 - **Plano e faturação:** pagamento automático da subscrição (Stripe Billing).
 - Juntar num único documento os planos espalhados por: `ROADMAP.md`, `MELHORIAS.md`, `ESCOPO-V1-V2.md`, `FECHO-V1-2026-10-24.md`, `PERCURSO-HOSPEDE-2026-11-19.md`, `PLANO-CONSOLA.md`.
-- Línguas nos emails: esconder o seletor ou escolher a língua pelo país do hóspede.

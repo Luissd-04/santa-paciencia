@@ -10,6 +10,7 @@ const { getEmailSettings, resolveAccommodationInheritance } = require('../servic
 const { normalizeDateValue, parseChildrenAges, parseExemptAge } = require('../services/reservationRules');
 const { cents, MIN_ONLINE_CENTS } = require('../services/money');
 const turnstile = require('../services/turnstileService');
+const guestLanguage = require('../services/guestLanguage');
 const { recordHistory } = require('../services/reservationHistoryService');
 const { publicOrigin } = require('../services/publicOrigin');
 const { stripeEnabled } = require('../services/stripeClient');
@@ -69,6 +70,7 @@ function serializeAccommodation(req, row, parent = null) {
     public_slug: row.public_slug,
     parent_id: row.parent_id || null,
     description: row.description || '',
+    description_en: row.description_en || '',
     address: row.address || parent?.address || '',
     city: row.city || parent?.city || '',
     region: row.region || parent?.region || '',
@@ -376,6 +378,8 @@ async function createReservation(req, res, next) {
         ({ voucherDiscount, finalTotal } = locked);
       }
 
+      // `language` só vem quando o hóspede usou o seletor da página.
+      const spoken = guestLanguage.decide({ choice: payload.language, browser: req.get('accept-language'), country: g.country, nationality: g.nationality, phone: g.phone });
       const reservation = creation.create(parent.organization_id, {
         guest_id: g.id, accommodation_id: accommodationId, check_in: totals.checkIn, check_out: totals.checkOut,
         nights: totals.nights, num_guests: totals.guests, total_amount: finalTotal,
@@ -388,6 +392,7 @@ async function createReservation(req, res, next) {
         precheckin_token_expires_at: precheckinExpiresAt, arrival_time: arrivalTime,
         guest_snapshot: JSON.stringify({ name: g.name, email: g.email, phone: g.phone }),
         children_ages: JSON.stringify(childrenAges),
+        guest_language: spoken.language, guest_language_source: spoken.source,
       }, {
         source: 'public', voucher: confirmedVoucherId ? { id: confirmedVoucherId, discount: voucherDiscount } : null,
         eventPayload: { appUrl: publicUrl(req) },
@@ -459,6 +464,7 @@ function getReservationStatus(req, res) {
     success: true,
     data: {
       id: reservation.id,
+      language: reservation.guest_language_source === 'guess' ? null : guestLanguage.languageOf(reservation),
       accommodation_name: reservation.accommodation_name,
       // Marca e contactos do alojamento (nunca os da plataforma).
       brand_name: brand.name,
@@ -565,6 +571,7 @@ function getPreCheckin(req, res) {
     data: {
       reservation: {
         id: reservation.id,
+        language: reservation.guest_language_source === 'guess' ? null : guestLanguage.languageOf(reservation),
         accommodation_name: reservation.accommodation_name,
         brand_name: publicBrand(reservation).name,
         check_in: reservation.check_in,
@@ -613,6 +620,22 @@ function getPreCheckin(req, res) {
     }
   });
 }
+
+// O hóspede mudou de língua no portal ou no pré-check-in: os próximos emails e
+// a página da Stripe seguem a escolha. Só com o token da própria reserva.
+const saveLanguage = lookup => (req, res) => {
+  const token = String(req.params.token || '').trim();
+  const reservation = /^[a-f0-9]{64}$/i.test(token) ? lookup(token) : null;
+  if (!reservation) return res.status(404).json({ success: false, error: INVALID_LINK_HELP });
+  const language = guestLanguage.normalize(req.body?.language);
+  if (!language) return res.status(400).json({ success: false, error: 'Língua inválida.' });
+  guestLanguage.choose(db, reservation.organization_id, reservation.id, language);
+  res.json({ success: true, data: { language } });
+};
+const saveReservationLanguage = saveLanguage(token =>
+  db.prepare('SELECT id, organization_id FROM reservations WHERE public_token = ?').get(token));
+const savePreCheckinLanguage = saveLanguage(token =>
+  db.prepare('SELECT id, organization_id FROM reservations WHERE precheckin_token = ? OR (precheckin_token IS NULL AND public_token = ?)').get(token, token));
 
 function cleanGuestData(item = {}) {
   const fullName = String(item.name || '').trim();
@@ -708,4 +731,6 @@ module.exports = {
   getReservationStatus,
   getPreCheckin,
   submitPreCheckin,
+  saveReservationLanguage,
+  savePreCheckinLanguage,
 };

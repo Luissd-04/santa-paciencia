@@ -106,6 +106,20 @@ function succeed(session) {
     currency: 'eur', metadata: session.metadata };
 }
 async function start(r = booking()) { await service.createCheckout(r.public_token); return [...sessions.values()][0]; }
+test('a página da Stripe segue a língua do hóspede; se ele a muda, abre-se outra sessão', async () => {
+  const r = booking({ guest_language: 'en' });
+  const params = () => [...requests.values()].at(-1).params;
+  await service.createCheckout(r.public_token);
+  assert.equal(params().locale, 'en-GB');
+  assert.equal(params().line_items[0].price_data.product_data.name, 'Booking booking — Synthetic room');
+  await service.createCheckout(r.public_token);
+  assert.equal(createCalls, 1, 'a mesma língua reutiliza a sessão');
+  require('../services/guestLanguage').choose(db, r.organization_id, r.id, 'de');
+  await service.createCheckout(r.public_token);
+  assert.equal(params().locale, 'de');
+  assert.equal(params().payment_intent_data.description, 'Buchung booking');
+  assert.deepEqual([...sessions.values()].map(s => s.status), ['expired', 'open']);
+});
 const resMock = () => ({ statusCode: 200, set() {}, status(code) { this.statusCode = code; return this; }, json(body) { this.body = body; return this; } });
 
 test('checkout ignora montantes do cliente, usa EUR e metadata da reserva', async () => {

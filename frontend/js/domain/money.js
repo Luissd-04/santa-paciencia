@@ -3,11 +3,14 @@
 (() => {
 const full = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' });
 const short = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2 });
+// Páginas do hóspede noutra língua (i18n.js): «€1,234.56».
+const LOCALES = { en: 'en-GB' };
+const other = digits => (LOCALES[window.GuestI18n?.lang] ? new Intl.NumberFormat(LOCALES[window.GuestI18n.lang], { style: 'currency', currency: 'EUR', ...digits }) : null);
 
 // Sempre com cêntimos: totais, pagamentos, valores em falta.
-const format = value => full.format(Number(value) || 0);
+const format = value => (other() || full).format(Number(value) || 0);
 // Sem cêntimos quando o valor é inteiro: preços por noite e eixos de gráficos.
-const formatShort = value => short.format(Number(value) || 0);
+const formatShort = value => (other({ minimumFractionDigits: 0, maximumFractionDigits: 2 }) || short).format(Number(value) || 0);
 
 // Valor escrito à mão: aceita vírgula ou ponto como separador decimal e
 // espaços ou o outro sinal como separador de milhares («1 234,56»,

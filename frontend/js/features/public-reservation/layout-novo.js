@@ -6,14 +6,14 @@ const B = AppModules.booking;
 const esc = value => B.escapeHtml(value);
 const money = value => B.fmtCurrency(value);
 const day = (value, options) => window.ReservationDates.formatDayLabel(value, { year: true, ...options });
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const { t, plural, own, amenity, hours } = window.GuestI18n;
 let plan = null;
 let planKey = '';
 let planTimer = null;
 let lastInfo = null;
 
 AppModules.define('booking', {
-  novo: { get: () => Object.freeze({ companionsNameOnly: true, afterLanding, unitExtras, afterUnits, afterRecalc, afterStep }) },
+  novo: { get: () => Object.freeze({ companionsNameOnly: true, afterLanding, texts, unitExtras, afterUnits, afterRecalc, afterStep }) },
 });
 
 function dates() {
@@ -34,7 +34,6 @@ function afterLanding() {
   B.$('pn-name').textContent = p.name;
   // A região («Continente») vem de um valor por omissão: mostra-se a cidade e o país.
   B.$('pn-location').textContent = [p.city, p.country].filter(Boolean).join(' · ');
-  B.$('pn-description').textContent = p.description || '';
   const images = B.allImages();
   // Topo: o recorte 16:9 da capa, com o ponto principal no que fica à vista.
   const hero = p.cover ? B.coverOf(p, 'landscape') : { src: p.cover_image || images[0], position: '50% 50%' };
@@ -47,36 +46,48 @@ function afterLanding() {
   box.classList.toggle('no-photo', !attrs);
   const photos = B.$('pn-photos-btn');
   photos.hidden = images.length < 2;
-  photos.textContent = `Ver as ${images.length} fotos`;
   photos.addEventListener('click', () => openGallery(p.name, images));
-  const minNights = Number(p.min_nights || 1);
-  const chips = [`Check-in ${p.checkin_time}`, `Check-out ${p.checkout_time}`, ...(p.amenities || []).slice(0, 4)];
-  if (minNights > 1) chips.push(`Mínimo ${minNights} noites`);
-  B.$('pn-chips').innerHTML = chips.map(c => `<li>${esc(c)}</li>`).join('');
 
   // Entrada e saída numa só caixa; hóspedes com botões − e +.
-  B.$('pb-checkin').closest('label').querySelector('span').textContent = 'Entrada';
-  B.$('pb-checkout').closest('label').querySelector('span').textContent = 'Saída';
   B.$('pb-checkin').closest('.field-grid').classList.add('pn-dates');
   ['pb-adults', 'pb-children'].forEach(addStepper);
   B.$('pb-adults').closest('.field-grid').classList.add('pn-guests');
 
   // Os pedidos especiais passam para o passo dos dados; o voucher fica num link.
   const notes = B.$('pb-notes').closest('label');
-  notes.querySelector('span').textContent = 'Algum pedido especial?';
   B.$('pb-notes').rows = 3;
-  B.$('pb-notes').placeholder = 'Por exemplo: chegada depois das 20:00, berço, alergias';
   notes.classList.add('pn-notes');
   document.querySelector('.form-step[data-step="2"]').append(notes);
   const voucher = B.$('voucher-row');
   const details = document.createElement('details');
   details.className = 'pn-voucher';
-  details.innerHTML = '<summary>Tenho um código de desconto</summary>';
+  details.append(document.createElement('summary'));
   voucher.before(details);
   details.append(voucher);
-  document.querySelector('.form-step[data-step="2"] .step-heading h2').textContent = 'Os seus dados';
-  document.querySelector('.form-step[data-step="3"] .step-heading h2').textContent = 'Confirme a reserva';
   document.addEventListener('click', onUnitDetails, true);
+  texts();
+}
+
+// Textos do topo e dos campos que não vêm do HTML (também ao mudar de língua).
+function texts() {
+  const p = B.state.property;
+  B.$('pn-description').textContent = own(p, 'description');
+  B.$('pn-photos-btn').textContent = t`Ver as ${B.allImages().length} fotos`;
+  const minNights = Number(p.min_nights || 1);
+  const chips = [`Check-in ${p.checkin_time}`, `Check-out ${p.checkout_time}`, ...(p.amenities || []).slice(0, 4).map(amenity)];
+  if (minNights > 1) chips.push(t`Mínimo ${minNights} noites`);
+  B.$('pn-chips').innerHTML = chips.map(c => `<li>${esc(c)}</li>`).join('');
+  B.$('pb-checkin').closest('label').querySelector('span').textContent = t('Entrada');
+  B.$('pb-checkout').closest('label').querySelector('span').textContent = t('Saída');
+  B.$('pb-notes').closest('label').querySelector('span').textContent = t('Algum pedido especial?');
+  B.$('pb-notes').placeholder = t('Por exemplo: chegada depois das 20:00, berço, alergias');
+  document.querySelector('.pn-voucher summary').textContent = t('Tenho um código de desconto');
+  document.querySelector('.form-step[data-step="2"] .step-heading h2').textContent = t('Os seus dados');
+  document.querySelector('.form-step[data-step="3"] .step-heading h2').textContent = t('Confirme a reserva');
+  document.querySelectorAll('.pn-stepper button').forEach(b => {
+    const name = b.closest('label').querySelector('span').textContent.toLowerCase();
+    b.setAttribute('aria-label', b.dataset.delta === '-1' ? t`Menos ${name}` : t`Mais ${name}`);
+  });
 }
 
 function addStepper(id) {
@@ -84,11 +95,11 @@ function addStepper(id) {
   const wrap = document.createElement('div');
   wrap.className = 'pn-stepper';
   input.before(wrap);
-  const button = (delta, label) => {
+  const button = delta => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = delta < 0 ? '−' : '+';
-    b.setAttribute('aria-label', label);
+    b.dataset.delta = String(delta);
     b.addEventListener('click', () => {
       const min = Number(input.min) || 0;
       const max = Number(input.max) || 20;
@@ -100,17 +111,16 @@ function addStepper(id) {
     });
     return b;
   };
-  const name = input.closest('label').querySelector('span').textContent.toLowerCase();
-  wrap.append(button(-1, `Menos ${name}`), input, button(1, `Mais ${name}`));
+  wrap.append(button(-1), input, button(1));
 }
 
 // ── Quartos ───────────────────────────────────────────────────────────────
 function unitExtras(unit, { blocked }) {
-  const chips = [`Até ${plural(Number(unit.max_guests) || 1, 'hóspede', 'hóspedes')}`, ...(unit.amenities || []).slice(0, 3)];
+  const chips = [t`Até ${plural(Number(unit.max_guests) || 1, 'hóspede', 'hóspedes')}`, ...(unit.amenities || []).slice(0, 3).map(amenity)];
   return `<div class="pn-unit-extra">
     <ul class="pn-chips small">${chips.map(c => `<li>${esc(c)}</li>`).join('')}</ul>
-    ${unit.description && !blocked ? `<p class="pn-unit-desc">${esc(unit.description)}</p>` : ''}
-    <button type="button" class="pn-link" data-pn-unit="${esc(unit.id)}">Ver quarto</button>
+    ${own(unit, 'description') && !blocked ? `<p class="pn-unit-desc">${esc(own(unit, 'description'))}</p>` : ''}
+    <button type="button" class="pn-link" data-pn-unit="${esc(unit.id)}">${t('Ver quarto')}</button>
   </div>`;
 }
 
@@ -118,12 +128,13 @@ function afterUnits() {
   const { checkIn, checkOut } = dates();
   const sub = B.$('pn-units-sub');
   if (!checkIn || !checkOut || B.nights() <= 0 || !B.state.availability.length) {
-    sub.textContent = 'Escolha as datas para ver os quartos livres.';
+    sub.textContent = t('Escolha as datas para ver os quartos livres.');
     return;
   }
   const free = B.state.units.filter(u => B.availabilityFor(u.id)?.available).length;
   const total = B.state.units.length;
-  sub.textContent = `${free} de ${total} ${total === 1 ? 'quarto livre' : 'quartos livres'} de ${day(checkIn, { weekday: false })} a ${day(checkOut, { weekday: false })}.`;
+  const from = day(checkIn, { weekday: false }), to = day(checkOut, { weekday: false });
+  sub.textContent = total === 1 ? t`${free} de ${total} quarto livre de ${from} a ${to}.` : t`${free} de ${total} quartos livres de ${from} a ${to}.`;
 }
 
 function onUnitDetails(event) {
@@ -138,7 +149,7 @@ function onUnitDetails(event) {
 function dialog(className, html) {
   const el = document.createElement('dialog');
   el.className = `pn-dialog ${className}`;
-  el.innerHTML = `<button type="button" class="pn-dialog-close" aria-label="Fechar">×</button>${html}`;
+  el.innerHTML = `<button type="button" class="pn-dialog-close" aria-label="${t('Fechar')}">×</button>${html}`;
   el.querySelector('.pn-dialog-close').addEventListener('click', () => el.close());
   el.addEventListener('click', e => { if (e.target === el) el.close(); });
   el.addEventListener('close', () => el.remove());
@@ -160,7 +171,7 @@ function photosHtml(images, name, sizes = '(max-width: 640px) 90vw, 360px') {
   return images.map((img, i) => {
     const url = typeof img === 'string' ? img : img.url;
     const attrs = B.imgAttrs(url, { maxWidth: img?.w || knownWidth(url), sizes }) || `src="${esc(url)}"`;
-    return `<img ${attrs} alt="${esc(`${name}, fotografia ${i + 1}`)}" loading="${loading}" decoding="async">`;
+    return `<img ${attrs} alt="${esc(t`${name}, fotografia ${i + 1}`)}" loading="${loading}" decoding="async">`;
   }).join('');
 }
 
@@ -174,12 +185,12 @@ function openUnit(unit) {
   const seen = new Set();
   const images = (unit.images || []).map(img => ({ url: B.safeMediaUrl(img?.url), w: img?.w })).filter(img => img.url && !seen.has(img.url) && seen.add(img.url));
   const facts = [
-    `Até ${plural(Number(unit.max_guests) || 1, 'hóspede', 'hóspedes')}`,
+    t`Até ${plural(Number(unit.max_guests) || 1, 'hóspede', 'hóspedes')}`,
     unit.area ? `${unit.area} m²` : '',
     plural(Number(unit.num_rooms) || 1, 'quarto', 'quartos'),
     plural(Number(unit.num_bathrooms) || 1, 'casa de banho', 'casas de banho'),
   ].filter(Boolean);
-  const list = items => items.length ? `<ul class="pn-amenities">${items.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : '';
+  const list = items => items.length ? `<ul class="pn-amenities">${items.map(a => `<li>${esc(amenity(a))}</li>`).join('')}</ul>` : '';
   const n = B.nights();
   let price = '';
   if (n > 0 && !blocked) {
@@ -187,18 +198,18 @@ function openUnit(unit) {
     price = `<dl class="pn-lines">
       <div><dt>${esc(stayLine())}</dt><dd></dd></div>
       ${linesHtml(totals, n, 0)}
-      <div class="pn-total"><dt>Total</dt><dd>${money(totals.totalAmount)}</dd></div>
+      <div class="pn-total"><dt>${t('Total')}</dt><dd>${money(totals.totalAmount)}</dd></div>
     </dl>`;
   }
   const el = dialog('pn-unit', `
     ${images.length ? `<div class="pn-unit-photos">${photosHtml(images.slice(0, 3), unit.name, '(max-width: 640px) 90vw, 560px')}</div>` : ''}
     <h2>${esc(unit.name)}</h2>
     <ul class="pn-chips">${facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
-    ${unit.description ? `<p>${esc(unit.description)}</p>` : ''}
-    ${(unit.amenities || []).length ? `<h3>No quarto</h3>${list(unit.amenities)}` : ''}
-    ${(B.state.property?.amenities || []).length ? `<h3>Na casa</h3>${list(B.state.property.amenities)}` : ''}
+    ${own(unit, 'description') ? `<p>${esc(own(unit, 'description'))}</p>` : ''}
+    ${(unit.amenities || []).length ? `<h3>${t('No quarto')}</h3>${list(unit.amenities)}` : ''}
+    ${(B.state.property?.amenities || []).length ? `<h3>${t('Na casa')}</h3>${list(B.state.property.amenities)}` : ''}
     ${price}
-    <button type="button" class="primary-btn pn-choose" ${blocked ? 'disabled' : ''}>${blocked ? 'Ocupado nestas datas' : 'Escolher este quarto'}</button>`);
+    <button type="button" class="primary-btn pn-choose" ${blocked ? 'disabled' : ''}>${blocked ? t('Ocupado nestas datas') : t('Escolher este quarto')}</button>`);
   el.querySelector('.pn-choose').addEventListener('click', () => {
     B.state.selectedUnitId = unit.id;
     B.renderUnits();
@@ -210,14 +221,14 @@ function openUnit(unit) {
 // ── Resumo, barra fixa e plano de pagamento ───────────────────────────────
 function linesHtml(totals, n, discount, guests) {
   const rows = [[plural(n, 'noite', 'noites'), totals.baseAmount]];
-  if (totals.extraOccupancyCost > 0) rows.push(['Ocupação extra', totals.extraOccupancyCost]);
-  if (totals.breakfastCost > 0) rows.push(['Pequeno-almoço', totals.breakfastCost]);
+  if (totals.extraOccupancyCost > 0) rows.push([t('Ocupação extra'), totals.extraOccupancyCost]);
+  if (totals.breakfastCost > 0) rows.push([t('Pequeno-almoço'), totals.breakfastCost]);
   if (totals.touristTax > 0 || totals.exemptGuests > 0) {
     const exempt = totals.exemptGuests || 0;
-    rows.push([exempt > 0 ? `Taxa turística (${plural(guests, 'hóspede', 'hóspedes')}, ${plural(exempt, 'isento', 'isentos')})` : 'Taxa turística', totals.touristTax]);
+    rows.push([exempt > 0 ? t`Taxa turística (${plural(guests, 'hóspede', 'hóspedes')}, ${plural(exempt, 'isento', 'isentos')})` : t('Taxa turística'), totals.touristTax]);
   }
   const html = rows.map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${money(value)}</dd></div>`).join('');
-  return html + (discount > 0 ? `<div class="pn-discount"><dt>Desconto</dt><dd>−${money(discount)}</dd></div>` : '');
+  return html + (discount > 0 ? `<div class="pn-discount"><dt>${t('Desconto')}</dt><dd>−${money(discount)}</dd></div>` : '');
 }
 
 function afterRecalc(info) {
@@ -232,14 +243,14 @@ function renderBar() {
   const sub = B.$('pn-bar-sub');
   const info = lastInfo;
   if (!info) {
-    total.textContent = B.nights() > 0 ? 'Escolha um quarto' : 'Escolha as datas';
+    total.textContent = B.nights() > 0 ? t('Escolha um quarto') : t('Escolha as datas');
     sub.textContent = '';
     return;
   }
   // O pedido não se paga já: o sinal só depois de o alojamento aceitar.
   if (B.state.step === 3 && plan && plan.depositPercent < 100) {
     total.textContent = money(info.finalTotal);
-    sub.textContent = `sinal de ${money(plan.depositCents / 100)} depois de aceite`;
+    sub.textContent = t`sinal de ${money(plan.depositCents / 100)} depois de aceite`;
     return;
   }
   total.textContent = money(info.finalTotal);
@@ -258,38 +269,33 @@ function renderConfirm() {
     </div>
     <dl class="pn-lines">
       ${linesHtml(info.totals, info.nights, info.discountAmount, info.guests)}
-      <div class="pn-total"><dt>Total</dt><dd>${money(info.finalTotal)}</dd></div>
+      <div class="pn-total"><dt>${t('Total')}</dt><dd>${money(info.finalTotal)}</dd></div>
     </dl>
     ${planHtml()}`;
 }
 
 function refundLabel(rule) {
-  if (rule.maxDays === null) return `${rule.minDays} ou mais dias antes`;
-  if (rule.minDays === 0) return `Menos de ${rule.maxDays + 1} dias antes`;
-  return `${rule.minDays} a ${rule.maxDays} dias antes`;
-}
-
-function hoursText(hours) {
-  const h = Number(hours) > 0 ? Number(hours) : 48;
-  return h % 24 === 0 && h > 48 ? `${h / 24} dias` : `${h} ${h === 1 ? 'hora' : 'horas'}`;
+  if (rule.maxDays === null) return t`${rule.minDays} ou mais dias antes`;
+  if (rule.minDays === 0) return t`Menos de ${rule.maxDays + 1} dias antes`;
+  return t`${rule.minDays} a ${rule.maxDays} dias antes`;
 }
 
 function planHtml() {
   if (!plan) return `<p class="pn-note">${esc(B.$('pb-payment-note').textContent)}</p>`;
   const due = plan.dueAt ? day(plan.dueAt.slice(0, 10)) : '';
   const rows = plan.depositPercent >= 100 || !plan.balanceCents
-    ? `<div><span><strong>Depois de aceite</strong> · pagamento total</span><strong>${money(plan.depositCents / 100)}</strong></div>`
-    : `<div><span><strong>Depois de aceite</strong> · sinal de ${plan.depositPercent}%</span><strong>${money(plan.depositCents / 100)}</strong></div>
-       <div><span>Até ${esc(due)} · restante</span><span>${money(plan.balanceCents / 100)}</span></div>`;
+    ? `<div><span><strong>${t('Depois de aceite')}</strong> · ${t('pagamento total')}</span><strong>${money(plan.depositCents / 100)}</strong></div>`
+    : `<div><span><strong>${t('Depois de aceite')}</strong> · ${t`sinal de ${plan.depositPercent}%`}</span><strong>${money(plan.depositCents / 100)}</strong></div>
+       <div><span>${t`Até ${esc(due)} · restante`}</span><span>${money(plan.balanceCents / 100)}</span></div>`;
   const refunds = [...plan.refundRules].sort((a, b) => b.minDays - a.minDays).map(r => `<div><dt>${esc(refundLabel(r))}</dt><dd>${
-    r.percent >= 100 ? 'Reembolso total' : r.percent <= 0 ? 'Sem reembolso' : `${r.percent}% do pago`}</dd></div>`).join('');
+    r.percent >= 100 ? t('Reembolso total') : r.percent <= 0 ? t('Sem reembolso') : t`${r.percent}% do pago`}</dd></div>`).join('');
   return `<section class="pn-plan-box">
-    <h3>Como paga</h3>
+    <h3>${t('Como paga')}</h3>
     <div class="pn-plan">${rows}</div>
-    <p class="pn-note">Hoje não paga nada. Primeiro confirmamos a disponibilidade; depois de aceite, recebe por email o link para pagar com cartão ou MB WAY e tem ${hoursText(B.state.depositTtlHours)} para o fazer.${plan.balanceCents && plan.automaticCharge ? ' Se autorizar, o restante é cobrado no cartão na data indicada; senão, enviamos um link.' : ''}</p>
-    <h3>Se precisar de cancelar</h3>
+    <p class="pn-note">${t`Hoje não paga nada. Primeiro confirmamos a disponibilidade; depois de aceite, recebe por email o link para pagar com cartão ou MB WAY e tem ${hours(B.state.depositTtlHours)} para o fazer.`}${plan.balanceCents && plan.automaticCharge ? ` ${t('Se autorizar, o restante é cobrado no cartão na data indicada; senão, enviamos um link.')}` : ''}</p>
+    <h3>${t('Se precisar de cancelar')}</h3>
     <dl class="pn-lines pn-refunds">${refunds}</dl>
-    ${plan.refundBasis === 'booking' ? '<p class="pn-note">Os dias contam-se desde a data da reserva até à chegada.</p>' : ''}
+    ${plan.refundBasis === 'booking' ? `<p class="pn-note">${t('Os dias contam-se desde a data da reserva até à chegada.')}</p>` : ''}
   </section>`;
 }
 
@@ -311,7 +317,7 @@ function schedulePlan() {
 
 function afterStep() {
   const step = B.state.step;
-  B.$('next-btn').textContent = step < 3 ? 'Continuar' : 'Enviar pedido';
+  B.$('next-btn').textContent = step < 3 ? t('Continuar') : t('Enviar pedido');
   renderBar();
 }
 

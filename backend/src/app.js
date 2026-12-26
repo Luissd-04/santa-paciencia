@@ -279,6 +279,8 @@ initDatabase();
 clearExpiredSessions();
 
 // Rotas
+// Páginas do hóspede em inglês: antes de tudo o que lhes possa responder.
+app.use('/api/public', require('./services/guestLanguage').middleware);
 app.use(['/auth', '/api'], verifyRequestOrigin);
 app.use('/auth', authRoutes);
 app.use('/api/public', require('./middleware/rateLimiter').publicApiLimiter, publicBookingRoutes);
@@ -336,7 +338,7 @@ if (process.env.FRONTEND_PATH) {
     // explicar; com ele, a página marcada com data-embed (sem o topo nem o
     // fundo, e fora dos motores de busca: o original é /reservar/<slug>).
     const embed = req.query.embed === '1' ? res.locals.embed : null;
-    if (embed && !embed.available) return res.type('html').send(require('./services/bookingEmbed').unavailablePage());
+    if (embed && !embed.available) return res.type('html').send(require('./services/bookingEmbed').unavailablePage(req.query.lang));
     // Pré-visualização do link (WhatsApp, Facebook): nome, descrição e o
     // recorte «Partilha» (1.91:1) da capa, no próprio HTML.
     const tags = embed ? '<meta name="robots" content="noindex">' : require('./services/openGraph').bookingTags(req, req.params.slug);

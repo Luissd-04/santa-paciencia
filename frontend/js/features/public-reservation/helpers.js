@@ -17,6 +17,7 @@ AppModules.define('booking', {
   selectedUnit: { get: () => selectedUnit },
   totalGuests: { get: () => totalGuests },
 });
+const { t, plural } = window.GuestI18n;
 
 function ccFromFlagEmoji(emoji) {
   const cps = [...String(emoji || '')].map(ch => ch.codePointAt(0));
@@ -80,11 +81,11 @@ function renderChildAges() {
   if (count <= 0) { wrap.style.display = 'none'; wrap.innerHTML = ''; return; }
   const prev = Array.from(wrap.querySelectorAll('select')).map(s => s.value);
 
-  let html = '<div class="child-ages-title">Idade das crianças</div><div class="child-ages-grid">';
+  let html = `<div class="child-ages-title">${t('Idade das crianças')}</div><div class="child-ages-grid">`;
   for (let i = 0; i < count; i++) {
     const sel = prev[i] ?? '';
-    let opts = '<option value="">Idade</option>';
-    for (let a = 0; a <= 17; a++) opts += `<option value="${a}"${String(a) === sel ? ' selected' : ''}>${a} ano${a !== 1 ? 's' : ''}</option>`;
+    let opts = `<option value="">${t('Idade')}</option>`;
+    for (let a = 0; a <= 17; a++) opts += `<option value="${a}"${String(a) === sel ? ' selected' : ''}>${plural(a, 'ano', 'anos')}</option>`;
     html += `<label class="child-age-item"><select data-child-age="${i}" data-on-change="helpers-on-child-age-change-cb44413">${opts}</select><small class="child-age-hint"></small></label>`;
   }
   html += '</div>';
@@ -107,7 +108,7 @@ function updateChildAgeHints() {
     const exempt = exemptAge();
     const taxFree = sel.value !== '' && exempt !== null && Number(sel.value) <= exempt;
     const free = sel.value !== '' && Number(sel.value) < limit;
-    hint.textContent = [free ? 'Sem custo' : '', taxFree ? 'Isento de taxa turística' : ''].filter(Boolean).join(' · ');
+    hint.textContent = [free ? t('Sem custo') : '', taxFree ? t('Isento de taxa turística') : ''].filter(Boolean).join(' · ');
   });
 }
 
@@ -154,10 +155,10 @@ function selectedUnit() {
 async function api(path, options = {}) {
   const res = await fetch(AppModules.booking.API_BASE + path, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    headers: { 'Content-Type': 'application/json', ...window.GuestI18n.headers(), ...(options.headers || {}) }
   });
   const payload = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(payload.error || `Erro ${res.status}`);
+  if (!res.ok) throw new Error(payload.error || t`Erro ${res.status}`);
   return payload;
 }
 

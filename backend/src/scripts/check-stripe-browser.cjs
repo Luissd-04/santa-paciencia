@@ -46,7 +46,7 @@ async function main() {
   const origin = `http://127.0.0.1:${server.address().port}`;
   process.env.PUBLIC_APP_URL = origin;
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 960 } });
+  const context = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 960 } });
   const errors = [];
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));

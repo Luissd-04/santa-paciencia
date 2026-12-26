@@ -164,7 +164,7 @@ const HANDLERS = {
   guest_precheckin_email: (ctx, event) => guestEmail(ctx, mail => mail.sendPreCheckinEmail(ctx.guest, ctx.reservation, ctx.accommodation, event.payload.precheckinUrl)),
   guest_payment_email: (ctx, event) => guestEmail(ctx, mail => mail.sendPaymentConfirmationEmail(ctx.guest, ctx.reservation, ctx.accommodation, { amount: event.payload.amount })),
   guest_payment_after_cancellation_email: (ctx, event) => guestEmail(ctx, mail => mail.sendTemplatedEmail('cancelamento', ctx.guest, ctx.reservation, ctx.accommodation,
-    { motivo_cancelamento: 'payment_after', valor_pagamento: money(event.payload.amount) })),
+    { motivo_cancelamento: 'payment_after', valor_pagamento: { money: Number(event.payload.amount) || 0 } })),
   guest_changed_email: (ctx, event) => guestEmail(ctx, mail => mail.sendReservationChangedEmail(ctx.guest, ctx.reservation, ctx.accommodation, event.payload)),
   guest_template_email: (ctx, event) => guestEmail(ctx, mail => mail.sendTemplatedEmail(event.payload.slug, ctx.guest, ctx.reservation, ctx.accommodation)),
   // O prazo do restante só começa com o aviso entregue: um aviso por enviar é

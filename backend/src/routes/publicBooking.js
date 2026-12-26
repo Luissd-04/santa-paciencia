@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/publicBookingController');
 const {
-  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter, icalExportLimiter,
+  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter, icalExportLimiter, guestLanguageLimiter,
 } = require('../middleware/rateLimiter');
 
 // Demonstrações e testes terminados não têm páginas públicas (services/orgPolicy.js).
@@ -36,5 +36,7 @@ router.post('/reservation/:token/checkout', publicBookingLimiter, require('../co
 router.post('/reservation/:token/cancel', publicBookingLimiter, require('../controllers/stripePaymentsController').cancel);
 router.get('/pre-checkin/:token', preCheckinLookupLimiter, ctrl.getPreCheckin);
 router.post('/pre-checkin/:token', preCheckinSubmitLimiter, ctrl.submitPreCheckin);
+router.put('/reservation/:token/language', guestLanguageLimiter, ctrl.saveReservationLanguage);
+router.put('/pre-checkin/:token/language', guestLanguageLimiter, ctrl.savePreCheckinLanguage);
 
 module.exports = router;

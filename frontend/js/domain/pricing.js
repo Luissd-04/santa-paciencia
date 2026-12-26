@@ -204,6 +204,11 @@
 
   function voucherLabel(voucher) {
     const value = Number(voucher?.value) || 0;
+    if (window.GuestI18n?.lang === 'en') {
+      if (voucher?.type === 'discount_pct') return `${value}% off`;
+      if (voucher?.type === 'credit_stay') return `${value} free ${value === 1 ? 'night' : 'nights'}`;
+      return `${ReservationMoney.format(value)} off`;
+    }
     if (voucher?.type === 'discount_pct') return `${value}% de desconto`;
     if (voucher?.type === 'credit_stay') return `${value} ${value === 1 ? 'noite oferecida' : 'noites oferecidas'}`;
     return `${ReservationMoney.format(value)} de desconto`;

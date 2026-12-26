@@ -40,7 +40,7 @@ async function main() {
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const base = `http://127.0.0.1:${server.address().port}`;
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true });
+  const context = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block', acceptDownloads: true });
   await context.addInitScript(() => {
     sessionStorage.setItem('sp:desp:sort', JSON.stringify('has_nif'));
     sessionStorage.setItem('sp:evt:year', '2021');

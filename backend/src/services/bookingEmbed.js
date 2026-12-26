@@ -184,14 +184,19 @@ function saveStyle(organizationId, input) {
 // /reservar/<slug>?embed=1 de uma organização sem a funcionalidade. O CSP
 // continua 'self': num site de fora o browser nem a mostra; aberta
 // diretamente (ou na pré-visualização da própria app) explica porquê.
-function unavailablePage() {
+const UNAVAILABLE = {
+  pt: ['Reservas no seu site', 'Disponível no plano Premium', 'Mostrar a página de reservas dentro do seu site está incluído no plano Premium. Fale connosco para mudar de plano.'],
+  en: ['Bookings on your website', 'Available on the Premium plan', 'Showing the booking page inside your website is included in the Premium plan. Contact us to change your plan.'],
+};
+function unavailablePage(lang) {
+  const [title, heading, text] = UNAVAILABLE[lang] || UNAVAILABLE.pt;
   return `<!DOCTYPE html>
-<html lang="pt"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex"><title>Reservas no seu site</title>
+<html lang="${UNAVAILABLE[lang] ? lang : 'pt'}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex"><title>${title}</title>
 <style>body{margin:0;font-family:Inter,system-ui,sans-serif;color:#23313b;background:transparent}
 main{max-width:520px;margin:40px auto;padding:24px;border:1px solid #e4d9c9;border-radius:16px;background:#fffdf9;text-align:center}
 h1{margin:0 0 8px;font-size:20px}p{margin:0;color:#6f665d;line-height:1.5}</style></head>
-<body><main><h1>Disponível no plano Premium</h1><p>Mostrar a página de reservas dentro do seu site está incluído no plano Premium. Fale connosco para mudar de plano.</p></main></body></html>`;
+<body><main><h1>${heading}</h1><p>${text}</p></main></body></html>`;
 }
 
 module.exports = {

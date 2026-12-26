@@ -37,6 +37,7 @@ function upsertByEmail(organizationId, guest = {}) {
   const fields = GUEST_FIELDS.filter(field => !['email', 'email_personal'].includes(field));
   db.prepare(`UPDATE guests SET ${fields.map(field => `${field} = COALESCE(?, ${field})`).join(', ')}
     WHERE id = ? AND organization_id = ?`).run(...fields.map(field => guest[field] || null), existing.id, organizationId);
+  require('./guestLanguage').refineGuess(db, organizationId, existing.id);
   return load(organizationId, existing.id);
 }
 
@@ -66,6 +67,7 @@ function updateGuest(id, organizationId, patch) {
   if (values.birth_date && !normalizeDateValue(values.birth_date)) throw httpError('Data de nascimento inválida', 400);
   const keys = Object.keys(values);
   if (keys.length) db.prepare(`UPDATE guests SET ${keys.map(key => key + '=?').join(',')}, updated_at=datetime('now') WHERE id=? AND organization_id=?`).run(...keys.map(key => values[key]), id, organizationId);
+  require('./guestLanguage').refineGuess(db, organizationId, id);
   return db.prepare('SELECT * FROM guests WHERE id=? AND organization_id=?').get(id, organizationId);
 }
 // Acompanhantes: a ficha é reencontrada pelo id devolvido na gravação anterior

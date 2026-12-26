@@ -46,6 +46,15 @@ const preCheckinSubmitLimiter = rateLimit({
   message: { success: false, error: 'Demasiadas tentativas de envio. Tenta novamente mais tarde.' },
 });
 
+// Mudar de língua no portal ou no pré-check-in: um clique, sem dados pessoais.
+const guestLanguageLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: 'Demasiadas tentativas. Tenta novamente mais tarde.' },
+});
+
 // Forgot password — máximo 5 por IP por hora
 const forgotPasswordLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -181,5 +190,5 @@ const icalExportLimiter = rateLimit({
 });
 module.exports = {
   icalSyncLimiter, icalExportLimiter, geocodeLimiter, supportTicketLimiter, supportMessageLimiter, telemetryLimiter, platformUnlockLimiter, sensitiveAccountLimiter, receiptLimiter, loginLimiter, loginAccountLimiter, consumeAccountAttempt, refundAccountAttempt, ACCOUNT_LOGIN_MESSAGE, publicApiLimiter, publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter,
-  preCheckinSubmitLimiter, forgotPasswordLimiter, oauthCallbackLimiter,
+  preCheckinSubmitLimiter, guestLanguageLimiter, forgotPasswordLimiter, oauthCallbackLimiter,
 };

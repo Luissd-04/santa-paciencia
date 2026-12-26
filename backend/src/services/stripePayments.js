@@ -6,6 +6,7 @@ const { activeCheckout } = require('./stripePaymentGuards');
 const ledger = require('./financialLedger');
 const { ensureLegacyPayment, ledgerTotal } = ledger;
 const { localDateIso } = require('./reservationRules');
+const { languageOf, stripeLocale, translator } = require('./guestLanguage');
 const { findConflict } = require('./reservationAvailability');
 const policy = require('./paymentPolicy');
 const { recordHistory } = require('./reservationHistoryService');
@@ -81,6 +82,9 @@ function activeCheckoutForMode(reservationId) {
   }).immediate();
 }
 
+// Língua com que a sessão foi aberta (a da reserva nessa altura).
+const requestLocale = attempt => { try { return JSON.parse(attempt.request_json).locale || 'pt'; } catch { return 'pt'; } };
+
 // Persist the exact request before contacting Stripe. Retries (including after
 // a timeout or restart) use the same parameters and the same idempotency key.
 async function createCheckout(token, consent = {}) {
@@ -90,6 +94,14 @@ async function createCheckout(token, consent = {}) {
   if (!payable(r)) fail('Esta reserva não está disponível para pagamento online.');
   let attempt = activeCheckoutForMode(r.id);
   if (attempt?.kind === 'automatic') {
+    await closeOpenCheckout(r.id);
+    r = lookup(token);
+    if (!payable(r)) fail('O pagamento já foi registado ou está indisponível.');
+    attempt = activeCheckoutForMode(r.id);
+  }
+  // A página da Stripe é na língua do hóspede: se mudou desde que a sessão foi
+  // aberta, essa sessão fecha e abre-se outra.
+  if (attempt?.checkout_session_id && attempt.state === 'open' && requestLocale(attempt) !== stripeLocale(languageOf(r))) {
     await closeOpenCheckout(r.id);
     r = lookup(token);
     if (!payable(r)) fail('O pagamento já foi registado ou está indisponível.');
@@ -128,15 +140,16 @@ async function createCheckout(token, consent = {}) {
     const id = randomUUID();
     const metadata = { integration: 'santa_paciencia', attempt_id: id, booking_id: r.id,
       organization_id: r.organization_id, guest_id: r.guest_id, check_in: r.check_in, check_out: r.check_out };
+    const t = translator(languageOf(r));
     const returnUrl = `${configuredOrigin()}/reserva/${r.public_token}`;
     const request = {
-      mode: 'payment', locale: 'pt', client_reference_id: r.id, customer_email: email,
-      metadata, payment_intent_data: { metadata, description: `Reserva ${r.id}` },
+      mode: 'payment', locale: stripeLocale(languageOf(r)), client_reference_id: r.id, customer_email: email,
+      metadata, payment_intent_data: { metadata, description: t`Reserva ${r.id}` },
       success_url: `${returnUrl}?payment=return`, cancel_url: `${returnUrl}?payment=cancelled`,
       expires_at: Math.floor(Date.now() / 1000) + 3600,
       line_items: [{ quantity: 1, price_data: { currency: 'eur', unit_amount: amount,
-        product_data: { name: `Reserva ${r.id} — ${r.accommodation_name}`,
-          description: `${r.check_in} a ${r.check_out}` } } }],
+        product_data: { name: t`Reserva ${r.id} — ${r.accommodation_name}`,
+          description: t`${r.check_in} a ${r.check_out}` } } }],
       // Omitting payment_method_types enables methods configured in Dashboard,
       // including eligible wallets and MB WAY. No card data touches our server.
     };
@@ -448,7 +461,7 @@ async function chargeBalance(reservationId) {
     const id = randomUUID();
     const request = { amount, currency: 'eur', customer: r.stripe_customer_id, payment_method: r.stripe_payment_method_id,
       payment_method_types: ['card'], off_session: true, confirm: true,
-      description: `Restante da reserva ${r.id}`, metadata: { integration: 'santa_paciencia', attempt_id: id, booking_id: r.id, organization_id: r.organization_id } };
+      description: translator(languageOf(r))`Restante da reserva ${r.id}`, metadata: { integration: 'santa_paciencia', attempt_id: id, booking_id: r.id, organization_id: r.organization_id } };
     db.prepare(`INSERT INTO stripe_payment_attempts(id,reservation_id,organization_id,amount_cents,livemode,state,snapshot,request_json,kind,created_at)
       VALUES(?,?,?,?,?,'creating',?,?,'automatic',?)`).run(id, r.id, r.organization_id, amount, Number(stripeConfig().livemode), snapshot(r), JSON.stringify(request), new Date(Date.now()).toISOString().slice(0, 19).replace('T', ' '));
     db.prepare('UPDATE reservations SET balance_attempted_at=? WHERE id=?').run(new Date().toISOString(), r.id);

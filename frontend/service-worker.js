@@ -6,7 +6,7 @@
 ═══════════════════════════════════════════════════════════════ */
 
 const CACHE_NAME = 'sp-v42';
-const CACHE_VERSION = 125;
+const CACHE_VERSION = 126;
 const CACHE_PREFIX = 'sp-';
 
 /* Núcleo da aplicação e páginas públicas: pré-cacheado na instalação */
@@ -40,6 +40,8 @@ const STATIC_ASSETS = [
   '/css/mobile/alojamentos-eventos.css',
   '/css/mobile/paisagem.css',
   '/css/mobile/ajustes.css',
+  '/js/domain/i18n-en.js',
+  '/js/domain/i18n.js',
   '/js/public-reservation.js',
   '/js/public-flow.js',
   '/js/public-success.js',
