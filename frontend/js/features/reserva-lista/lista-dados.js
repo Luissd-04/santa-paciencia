@@ -75,6 +75,9 @@ function searchReservas(input) {
 }
 
 function getReservasQuery() {
+  // Ordem guardada por quem vê valores: sem eles, vale a do período.
+  const sortable = AppModules.core.canSeeMoney() || !['total_amount', 'payment_status'].includes(AppModules.reservas.sortCol);
+  const past = AppModules.reservas.reservasPeriodScope === 'past';
   const value = id => document.getElementById(id)?.value || '';
   const multi = id => AppModules.reservas.filterValues(id).join(',');
   const query = {
@@ -83,7 +86,8 @@ function getReservasQuery() {
     channel: multi('filter-canal'), payment_status: multi('filter-pagamento'), precheckin: multi('filter-precheckin'),
     from: AppModules.core.normalizeIsoDateValue(value('filter-date-from')), to: AppModules.core.normalizeIsoDateValue(value('filter-date-to')),
     scope: getEffectiveReservasPeriod(), today: reservasTodayIso(),
-    sort: AppModules.reservas.sortCol, direction: AppModules.reservas.sortAsc ? 'asc' : 'desc',
+    sort: sortable ? AppModules.reservas.sortCol : past ? 'check_out' : 'check_in',
+    direction: (sortable ? AppModules.reservas.sortAsc : !past) ? 'asc' : 'desc',
   };
   if (AppModules.reservas.resIdFilter) query.ids = AppModules.reservas.resIdFilter.ids.join(',');
   if (AppModules.reservas.resExactDateFilter) query[AppModules.reservas.resExactDateFilter.field] = AppModules.reservas.resExactDateFilter.date;
@@ -104,7 +108,7 @@ function drawReservasPage() {
   loading.style.display = state.loading ? 'flex' : 'none';
   empty.style.display = !state.loading && !state.error && !state.rows.length ? 'block' : 'none';
   body.innerHTML = state.loading || state.error ? '' : state.rows.map(r =>
-    `<tr ${AppActions.attrs("click", "lista-dados-show-detail-3d67b14", [String((r.id) ?? '')])}>${AppModules.reservas.resColOrder.map(k => AppModules.reservas.RES_CELL[k](r)).join('')}</tr>`
+    `<tr ${AppActions.attrs("click", "lista-dados-show-detail-3d67b14", [String((r.id) ?? '')])}>${AppModules.reservas.visibleResCols().map(k => AppModules.reservas.RES_CELL[k](r)).join('')}</tr>`
   ).join('');
   AppModules.reservas.renderMobileCards();
   if (AppModules.reservas.isReservasV2()) AppModules.reservas.renderReservasV2(state);

@@ -11,6 +11,7 @@ AppModules.define('hospedes', {
 // ── LOAD ──
 async function loadHospedes() {
   const searchEl = document.getElementById('hospedes-search');
+  if (searchEl) searchEl.placeholder = AppModules.core.canSeeIdentity() ? 'Pesquisar hóspede, email...' : 'Pesquisar hóspede, telefone...';
   if (searchEl && !searchEl.value) searchEl.value = AppModules.core.SS.get('hsp:q', '');
   // Restore view mode UI
   document.getElementById('hvt-cards')?.classList.toggle('active', AppModules.hospedes.hospedesViewMode === 'cards');
@@ -117,6 +118,7 @@ function sortHospedes(col) {
 
 function renderHospedesList() {
   const data = filteredHospedes();
+  const manage = AppModules.core.canManage();
 
   const tbody = document.getElementById('hospedes-lista-body');
   const empty = document.getElementById('hospedes-lista-empty');
@@ -138,19 +140,19 @@ function renderHospedesList() {
           </div>
         </div>
       </td>
-      <td style="font-size:12.5px;color:var(--cinza);">${AppModules.core.escapeHtml(AppModules.core.realEmail(g.email) || g.email_personal || '—')}</td>
+      ${manage ? `<td style="font-size:12.5px;color:var(--cinza);">${AppModules.core.escapeHtml(AppModules.core.realEmail(g.email) || g.email_personal || '—')}</td>` : ''}
       <td style="font-size:12.5px;">${AppModules.core.escapeHtml(g.phone || '—')}</td>
       <td style="font-size:12.5px;">${AppModules.core.escapeHtml(g.country || g.nationality || '—')}</td>
       <td style="text-align:center;"><b>${g.reservation_count || 0}</b></td>
       <td style="font-size:12.5px;">${g.last_check_in ? AppModules.core.formatDate(g.last_check_in) : '—'}</td>
-      <td data-on-click="lista-stop-propagation-22499e1" style="white-space:nowrap;">
+      ${manage ? `<td data-on-click="lista-stop-propagation-22499e1" style="white-space:nowrap;">
         <button class="btn btn-ghost btn-sm" ${AppActions.attrs("click", "lista-open-guest-edit-742bde2", [String((g.id) ?? '')])} title="Editar">
           ${AppModules.core.lcIcon('pencil', 13)}
         </button>
         <button class="btn btn-sm" style="background:rgba(176,48,48,.1);color:var(--vermelho)" ${AppActions.attrs("click", "lista-delete-guest-d1593cb", [String((g.id) ?? ''), String((g.name) ?? '')])} title="Remover">
           ${AppModules.core.lcIcon('trash-2', 13)}
         </button>
-      </td>
+      </td>` : ''}
     </tr>
   `).join('');
   if (window.lucide) lucide.createIcons();

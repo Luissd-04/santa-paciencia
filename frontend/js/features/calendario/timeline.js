@@ -160,7 +160,7 @@ AppActions.register({
 }, "pointerdown");
 
 AppActions.register({
-  "timeline-open-modal-from-calendar-7ae6ef8": (el, event, args) => { AppModules.reservas.openModalFromCalendar(args[0],args[1]) },
+  "timeline-open-modal-from-calendar-7ae6ef8": (el, event, args) => { if (AppModules.core.canManage()) AppModules.reservas.openModalFromCalendar(args[0],args[1]) },
 }, "click");
 
 })();

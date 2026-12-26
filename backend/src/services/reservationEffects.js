@@ -184,7 +184,7 @@ const HANDLERS = {
     body: `${guestName(ctx)} · ${stay(ctx)} · ${nights(ctx)}`, url: `/reservas?reserva=${ctx.reservation.id}`, excludeUserId: event.actorUserId,
   }),
   staff_push_new_request: (ctx, event) => staff.push(event.organizationId, 'new_reservation', {
-    kind: 'request', title: ctx.reservation.status === 'aguardar_pagamento' ? 'Novo pedido · aguarda pagamento' : 'Novo pedido · aguarda aprovação',
+    kind: 'request', title: ctx.reservation.status === 'aguardar_pagamento' ? 'Novo pedido · por confirmar' : 'Novo pedido · aguarda aprovação',
     body: summary(ctx), url: `/reservas?reserva=${ctx.reservation.id}`, requireInteraction: true, tag: `sp-new_reservation-${ctx.reservation.id}`,
   }),
   staff_email_new_request: (ctx, event) => require('./emailService').sendOwnerNewReservationEmail(

@@ -80,6 +80,8 @@
   .settings-nav-title + .settings-tab:last-child { border-radius: 14px; }
   /* Sem a Equipa (não proprietário), a primeira linha visível é a seguinte. */
   body:not(.role-owner) .settings-nav-title + [data-owner-only] + .settings-tab { border-top-width: 1px; border-radius: 14px 14px 0 0; }
+  /* Sem os Fornecedores (equipa), a linha seguinte fica sozinha no cartão. */
+  body:not(.role-manager-or-owner) .settings-nav-title + [data-manager-only] + .settings-tab { border-top-width: 1px; border-radius: 14px; }
   .settings-tab > svg:first-child, .settings-tab > i:first-child { color: var(--marca); }
   .settings-tab .settings-tab-chevron { display: block; color: var(--text-muted); }
 
@@ -101,6 +103,8 @@
   }
   .settings-back > svg, .settings-back > i { width: 18px; height: 18px; }
 }
+
+.settings-owner-note { margin: 0; font-size: 12.5px; color: var(--text-muted); }
 
 .settings-panel {
   display: none;
@@ -161,6 +165,8 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
+/* Sem os Alojamentos (equipa) são dois cartões. */
+@media (min-width: 901px) { body:not(.role-manager-or-owner) .settings-db-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .settings-db-card {
   min-width: 0;

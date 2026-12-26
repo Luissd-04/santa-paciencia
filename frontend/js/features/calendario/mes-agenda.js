@@ -298,8 +298,9 @@ function dayPanelShown() {
 }
 
 function pickCalendarDay(dateStr) {
+  // A equipa não cria reservas: sem painel, tocar num dia não faz nada.
   if (dayPanelShown()) selectAgendaDate(dateStr);
-  else AppModules.reservas.openModalFromCalendar(dateStr);
+  else if (AppModules.core.canManage()) AppModules.reservas.openModalFromCalendar(dateStr);
 }
 
 function renderCalendarAgenda(monthDays, filters = AppModules.calendario.getCalendarFilters(), targetId = 'calendar-agenda-mobile') {
@@ -326,7 +327,7 @@ function renderCalendarAgenda(monthDays, filters = AppModules.calendario.getCale
       return { label: `${label}, ${count} reserva${count === 1 ? '' : 's'}`, dots: count ? ['currentColor'] : [] };
     },
     summary: counts,
-    headingActions: `<button type="button" class="btn btn-ghost btn-sm agenda-day-new" ${AppActions.attrs('click', 'mes-agenda-new-for-day', [selected])}>${AppModules.core.lcIcon('plus', 14)} Nova reserva</button>`,
+    headingActions: !AppModules.core.canManage() ? '' : `<button type="button" class="btn btn-ghost btn-sm agenda-day-new" ${AppActions.attrs('click', 'mes-agenda-new-for-day', [selected])}>${AppModules.core.lcIcon('plus', 14)} Nova reserva</button>`,
     listHtml: dayReservations.map(r => {
         const suites = AppModules.calendario.calReservationSuiteInfo(r);
         const taskMarks = AppModules.calendario.calTaskMarkLabels(r);

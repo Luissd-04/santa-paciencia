@@ -202,6 +202,10 @@ button.agenda-block svg { flex: none; }
   border-radius: 6px;
   transition: background .15s;
 }
+/* A equipa só consulta: sem pegas nem cursor de criar reserva. */
+body:not(.role-manager-or-owner) #timeline-wrap .tl-resize-handle { display: none; }
+body:not(.role-manager-or-owner) #timeline-wrap .tl-cell,
+html:not([data-look]) body:not(.role-manager-or-owner) #cal-grid .cal-day { cursor: default; }
 .tl-resize-left  { left: 0; }
 .tl-resize-right { right: 0; }
 .tl-resize-handle:hover { background: rgba(0,0,0,.14); }

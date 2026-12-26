@@ -90,6 +90,9 @@ function updateOwnerUiVisibility() {
   document.body.classList.toggle('role-owner', role === 'owner');
   // Gestão (proprietário ou gestor): [data-manager-only].
   document.body.classList.toggle('role-manager-or-owner', role === 'owner' || role === 'manager');
+  window.ReservationStatus?.setHidePayments(role === 'staff');
+  // V2 no telemóvel: o «+» da equipa só cria tarefas e lembretes.
+  document.getElementById('mobile-fab')?.setAttribute('aria-label', role === 'staff' ? 'Criar' : 'Nova reserva');
 }
 
 // ── Contas guardadas neste dispositivo ──

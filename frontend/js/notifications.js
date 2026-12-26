@@ -91,6 +91,8 @@ function getExportReminderNotifications() {
   const reminders = getExportReminders();
   const now = Date.now();
   return Object.entries(reminders)
+    // O lembrete fica no aparelho: o de alojamentos e o da cópia são da gestão.
+    .filter(([key]) => AppModules.core.canManage() || /^(reservas|hospedes)_/.test(key))
     .filter(([key, item]) => EXPORT_REMINDER_DEFS[key] && item?.interval_days && Date.parse(item.next_due_at || 0) <= now)
     .map(([key, item]) => ({
       type: 'export_reminder',

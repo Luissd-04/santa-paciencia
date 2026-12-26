@@ -13,7 +13,7 @@ AppModules.define('reservas', {
 const QUICK_STATUS = [
   ['', 'Todas'],
   ['pendente', 'Por aprovar'],
-  ['aguardar_pagamento', 'Aguarda sinal'],
+  ['aguardar_pagamento', ''],
   ['confirmada', 'Confirmadas'],
   ['check_in', 'Em estadia'],
 ];
@@ -30,7 +30,7 @@ function renderStatusChips(byStatus = {}) {
   box.innerHTML = QUICK_STATUS
     .filter(([status]) => !status || active.includes(status) || byStatus[status])
     .map(([status, label]) => `<button type="button" class="rv2-chip${on(status) ? ' is-on' : ''}" aria-pressed="${on(status)}"
-      ${AppActions.attrs('click', 'reservas-v2-status', [status])}>${label}${status && byStatus[status] ? ` <em>${byStatus[status]}</em>` : ''}</button>`)
+      ${AppActions.attrs('click', 'reservas-v2-status', [status])}>${label || window.ReservationStatus.label(status)}${status && byStatus[status] ? ` <em>${byStatus[status]}</em>` : ''}</button>`)
     .join('');
 }
 
@@ -61,14 +61,15 @@ function rowHtml(r) {
   const open = AppActions.attrs('click', 'reservas-v2-open', [String(r.id)]);
   const who = `<span class="v2-av">${esc(core.initials(r.guest_name))}</span><span class="rv2-who-text"><b>${esc(r.guest_name || 'Reserva')}</b><small>${esc(r.id)}</small></span>`;
   const channel = esc(core.channelLabel(r.channel) || '—');
+  const money = core.canSeeMoney();
   return `<div class="rv2-row" role="button" tabindex="0" ${core.KEY_ACTIVATE} ${open}>
       <span class="rv2-who">${who}</span>
       <span class="rv2-room">${core.accomChip(r)}</span>
       <span class="rv2-stay">${stayHtml(r)}</span>
       <span class="rv2-chan">${channel}</span>
       <span class="rv2-state">${core.badgeEstado(r.status)}</span>
-      <span class="rv2-pay">${core.badgePagamento(r.payment_status)}</span>
-      <span class="rv2-total">${totalHtml(r)}</span>
+      ${money ? `<span class="rv2-pay">${core.badgePagamento(r.payment_status)}</span>
+      <span class="rv2-total">${totalHtml(r)}</span>` : ''}
       <span class="rv2-sub">${core.accomChip(r)}<span>· ${channel}</span></span>
     </div>`;
 }
@@ -77,10 +78,13 @@ function renderReservasV2(state) {
   const list = document.getElementById('reservas-v2-list');
   if (!list) return;
   renderStatusChips(state.summary?.by_status);
+  // Sem pagamento nem total, a lista tem cinco colunas (css/v2/reservas.css).
+  const money = AppModules.core.canSeeMoney();
+  list.classList.toggle('is-no-money', !money);
   if (state.loading) { list.innerHTML = '<div class="loading">A carregar reservas…</div>'; return; }
   if (state.error) { list.innerHTML = '<div class="empty-state">Não foi possível carregar as reservas. Tenta novamente.</div>'; return; }
   list.innerHTML = state.rows.length
-    ? `<div class="rv2-head" aria-hidden="true"><span>Hóspede</span><span>Alojamento</span><span>Estadia</span><span>Canal</span><span>Estado</span><span>Pagamento</span><span>Total</span></div>${state.rows.map(rowHtml).join('')}`
+    ? `<div class="rv2-head" aria-hidden="true"><span>Hóspede</span><span>Alojamento</span><span>Estadia</span><span>Canal</span><span>Estado</span>${money ? '<span>Pagamento</span><span>Total</span>' : ''}</div>${state.rows.map(rowHtml).join('')}`
     : '<div class="empty-state"><div class="es-icon">📭</div><h3>Sem reservas</h3><p>Nenhuma reserva com estes filtros.</p></div>';
 }
 

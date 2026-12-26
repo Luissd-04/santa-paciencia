@@ -9,29 +9,31 @@ AppModules.define('hospedes', {
 // ── EXPORT ──
 const HOSPEDES_EXPORT_COLUMNS = [
   { key: 'name',              label: 'Nome',            default: true,  get: g => g.name || '' },
-  { key: 'email',              label: 'Email (canal)',   default: true,  get: g => AppModules.core.realEmail(g.email) || '' },
-  { key: 'email_personal',     label: 'Email (pessoal)', default: true,  get: g => g.email_personal || '' },
+  { key: 'email',              label: 'Email (canal)',   default: true, identity: true,  get: g => AppModules.core.realEmail(g.email) || '' },
+  { key: 'email_personal',     label: 'Email (pessoal)', default: true, identity: true,  get: g => g.email_personal || '' },
   { key: 'phone',               label: 'Telefone',        default: true,  get: g => g.phone || '' },
   { key: 'country',            label: 'País',            default: true,  get: g => g.country || g.nationality || '' },
-  { key: 'nif',                 label: 'NIF',              default: true,  get: g => g.nif || '' },
-  { key: 'city',                label: 'Localidade',      default: true,  get: g => g.city || '' },
+  { key: 'nif',                 label: 'NIF',              default: true, identity: true,  get: g => g.nif || '' },
+  { key: 'city',                label: 'Localidade',      default: true, identity: true,  get: g => g.city || '' },
   { key: 'reservation_count',  label: 'Reservas',         default: true,  get: g => String(g.reservation_count || 0) },
   { key: 'last_check_in',      label: 'Última visita',    default: true,  get: g => g.last_check_in ? new Date(g.last_check_in + 'T12:00:00').toLocaleDateString('pt-PT') : '' },
   { key: 'is_favorite',        label: 'Favorito',         default: true,  get: g => g.is_favorite ? 'Sim' : 'Não' },
   { key: 'is_vip',              label: 'VIP',               default: true,  get: g => g.is_vip ? 'Sim' : 'Não' },
   { key: 'is_unwanted',        label: 'Não desejado',     default: true,  get: g => g.is_unwanted ? 'Sim' : 'Não' },
 ];
+// A identificação só vai para quem a recebe.
+const exportColumns = () => HOSPEDES_EXPORT_COLUMNS.filter(c => !c.identity || AppModules.core.canSeeIdentity());
 
 async function exportHospedesXLS() {
   if (!await AppModules.core.ensureLibrary('xlsx')) return;
-  AppModules.core.openExportColumnPicker('hospedes', 'Hóspedes', HOSPEDES_EXPORT_COLUMNS, selectedKeys => _doExportHospedesXLS(selectedKeys));
+  AppModules.core.openExportColumnPicker('hospedes', 'Hóspedes', exportColumns(), selectedKeys => _doExportHospedesXLS(selectedKeys));
 }
 
 async function _doExportHospedesXLS(selectedKeys) {
   AppModules.core.showOperationProgress('A exportar hóspedes XLS', 'A preparar dados...', 15);
   try {
     const { data } = await AppModules.core.apiGetAllPages('/api/guests', AppModules.hospedes.getHospedesQuery());
-    const rows = AppModules.core.buildExportRowsXlsx(data, HOSPEDES_EXPORT_COLUMNS, selectedKeys);
+    const rows = AppModules.core.buildExportRowsXlsx(data, exportColumns(), selectedKeys);
     AppModules.core.updateOperationProgress(60, 'A gerar Excel...');
     const ws = XLSX.utils.json_to_sheet(rows);
     const wb = XLSX.utils.book_new();
@@ -107,7 +109,7 @@ async function importHospedesXLS(input) {
 
 async function exportHospedesPDF() {
   if (!await AppModules.core.ensureLibrary('pdf')) return;
-  AppModules.core.openExportColumnPicker('hospedes', 'Hóspedes', HOSPEDES_EXPORT_COLUMNS, selectedKeys => _doExportHospedesPDF(selectedKeys));
+  AppModules.core.openExportColumnPicker('hospedes', 'Hóspedes', exportColumns(), selectedKeys => _doExportHospedesPDF(selectedKeys));
 }
 
 async function _doExportHospedesPDF(selectedKeys) {
@@ -118,7 +120,7 @@ async function _doExportHospedesPDF(selectedKeys) {
     const doc = new jsPDF({ orientation: 'landscape' });
     const startY = await AppModules.core.drawPdfBrandHeader(doc, 'Hóspedes — Santa Paciência');
 
-    const { head, body } = AppModules.core.buildExportTablePdf(data, HOSPEDES_EXPORT_COLUMNS, selectedKeys);
+    const { head, body } = AppModules.core.buildExportTablePdf(data, exportColumns(), selectedKeys);
 
     AppModules.core.updateOperationProgress(70, 'A gerar PDF...');
     doc.autoTable({ head, body, startY, styles: { fontSize: 9 }, headStyles: { fillColor: [132, 52, 36] } });

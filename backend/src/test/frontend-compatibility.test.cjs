@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const frontend = path.resolve(__dirname, '../../../frontend');
 function browser(apiRequest) {
   const elements = new Map();
-  const ctx = vm.createContext({ apiRequest, apiGet: apiRequest, AbortController, URLSearchParams, setTimeout, clearTimeout,
+  const ctx = vm.createContext({ apiRequest, apiGet: apiRequest, canManage: () => true, canSeeMoney: () => true, AbortController, URLSearchParams, setTimeout, clearTimeout,
     document: { getElementById(id) {
       if (!elements.has(id)) elements.set(id, { textContent: '', innerHTML: '', style: {} });
       return elements.get(id);

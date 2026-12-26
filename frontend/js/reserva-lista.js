@@ -108,6 +108,8 @@ const MULTI_FILTERS = ['filter-estado', 'filter-suite', 'filter-canal', 'filter-
 
 // Valores escolhidos num filtro múltiplo (lista vazia = sem filtro).
 function filterValues(id) {
+  // O pagamento não se filtra sem o ver (o servidor também o ignora).
+  if (id === 'filter-pagamento' && !AppModules.core.canSeeMoney()) return [];
   return AppUI.selectedValues(document.getElementById(id));
 }
 
@@ -175,6 +177,9 @@ function renderResCardMeta(r) {
 }
 
 function renderResCardTotal(r) {
+  if (!AppModules.core.canSeeMoney()) {
+    return `<div class="mrc-total"><span class="mrc-channel">${AppModules.core.escapeHtml(AppModules.core.channelLabel(r.channel) || '—')} · ${AppModules.core.badgePrecheckin(r.precheckin_state)}</span></div>`;
+  }
   const paid  = Number(r.amount_paid  || 0);
   const total = Number(r.total_amount || 0);
   const rem   = total - paid;
@@ -190,6 +195,7 @@ function renderResCardTotal(r) {
 // O cartão inteiro já abre o detalhe (onclick em .m-res-card) — daí não
 // haver botão "Ver". Fica só a ação secundária "Editar".
 function renderResCardActions(r) {
+  if (!AppModules.core.canManage()) return '';
   return `<div class="mrc-actions" data-on-click="reserva-lista-stop-propagation-22499e1">
       <button class="m-card-btn" ${AppActions.attrs("click", "reserva-lista-open-edit-modal-e85a518", [String((r.id) ?? '')])}>
         <i data-lucide="pencil"></i> Editar

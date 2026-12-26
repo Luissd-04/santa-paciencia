@@ -151,6 +151,8 @@ function tlOnPointerMove(e) {
   const dx = e.clientX - d.startX;
   if (Math.abs(dx) > 4) d.moved = true;
   if (!d.moved) return;
+  // A equipa consulta: tocar abre a reserva, arrastar não muda nada.
+  if (!AppModules.core.canManage()) return;
 
   const dayDelta = Math.round(dx / d.dayW);
   const snapDx   = dayDelta * d.dayW;
@@ -258,6 +260,7 @@ function tlOnPointerUp() {
   ghost?.remove();
 
   if (!moved) { AppModules.reservas.showDetail(resId); return; }
+  if (!AppModules.core.canManage()) return;
 
   const datesChanged = newCheckIn && (newCheckIn !== origCheckIn || newCheckOut !== origCheckOut);
   const roomChanged  = !!targetAccId;

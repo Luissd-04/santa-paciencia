@@ -7,7 +7,7 @@
             <select class="form-control" id="filter-estado" multiple data-enhance-select data-app-select-nosearch="1" data-app-select-label="Estado" data-app-select-class="app-select--filter" data-on-change="index-clear-res-exact-date-filter-097f687">
               <option value="pre_reserva">Pré-reserva</option>
               <option value="pendente">Pendente</option>
-              <option value="aguardar_pagamento">Aguarda sinal</option>
+              <option value="aguardar_pagamento" data-status-label="aguardar_pagamento">Aguarda sinal</option>
               <option value="confirmada">Confirmada</option>
               <option value="check_in">Check-in</option>
               <option value="check_out">Check-out</option>
@@ -31,7 +31,7 @@
                   <i data-lucide="list"></i> Lista
                 </button>
               </div>
-              <button class="btn btn-primary" data-on-click="index-open-modal-d33d2af">
+              <button class="btn btn-primary" data-manager-only="true" data-on-click="index-open-modal-d33d2af">
                 <i data-lucide="plus"></i> Nova Reserva
               </button>
             </div>
@@ -50,7 +50,7 @@
               </select>
               <select class="form-control" id="filter-canal" multiple data-enhance-select data-app-select-nosearch="1" data-app-select-label="Canal" data-app-select-class="app-select--filter" data-channel-options="" data-on-change="index-render-tabela-3c1624a">
               </select>
-              <select class="form-control" id="filter-pagamento" multiple data-enhance-select data-app-select-nosearch="1" data-app-select-label="Pagamento" data-app-select-class="app-select--filter app-select--filter-wide" data-on-change="index-render-tabela-3c1624a">
+              <select class="form-control" id="filter-pagamento" data-manager-only="true" multiple data-enhance-select data-app-select-nosearch="1" data-app-select-label="Pagamento" data-app-select-class="app-select--filter app-select--filter-wide" data-on-change="index-render-tabela-3c1624a">
                 <option value="pendente">Pendente</option>
                 <option value="parcial">Parcial</option>
                 <option value="confirmado">Pago</option>
@@ -102,7 +102,7 @@
               <div class="chip active" data-filter="" data-on-click="index-set-mobile-chip-83728e5">Todas</div>
               <div class="chip" data-filter="confirmada" data-on-click="index-set-mobile-chip-8c8b5fb">Confirmadas</div>
               <div class="chip" data-filter="pendente" data-on-click="index-set-mobile-chip-fe178f2">Pendentes</div>
-              <div class="chip" data-filter="aguardar_pagamento" data-on-click="index-set-mobile-chip-931b8c9">Aguarda sinal</div>
+              <div class="chip" data-filter="aguardar_pagamento" data-status-label="aguardar_pagamento" data-on-click="index-set-mobile-chip-931b8c9">Aguarda sinal</div>
               <div class="chip" data-filter="cancelada" data-on-click="index-set-mobile-chip-d4ac248">Canceladas</div>
             </div>
             <button class="m-filters-trigger" data-on-click="index-toggle-reservas-filters-sheet-0b7aaa9">

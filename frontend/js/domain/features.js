@@ -363,6 +363,7 @@ function ensureViewMarkup(feature) {
       // deste fragmento existir. Sem isto, os <select data-enhance-select>
       // da vista ficavam por transformar (largura nativa, sem o dropdown
       // customizado) até algo mais os voltar a tocar.
+      window.ReservationStatus?.relabel(container);
       AppModules.core.fillChannelControls(container);
       AppModules.core.fillAccommodationControls(container);
       if (window.AppUI) AppUI.enhanceSelects(container);

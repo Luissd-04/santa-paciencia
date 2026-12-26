@@ -244,7 +244,7 @@
             <i data-lucide="chevron-down" style="width:13px;height:13px;"></i>
           </button>
           <div class="quick-action-menu" id="quick-action-menu" style="display:none;">
-            <button type="button" data-on-click="index-quick-action-nova-reserva-58ab5e7">
+            <button type="button" data-manager-only="true" data-on-click="index-quick-action-nova-reserva-58ab5e7">
               <i data-lucide="clipboard-plus"></i> Nova reserva
             </button>
             <button type="button" data-on-click="index-quick-action-novo-evento-0c85031">
@@ -318,12 +318,12 @@
                 <div class="quick-label">Check-out</div>
                 <div class="quick-sub" id="qk-checkout">— hóspedes</div>
               </div>
-              <div class="quick-item m-card" data-on-click="index-go-to-pending-payments-c2f6a92">
+              <div class="quick-item m-card" data-manager-only="true" data-on-click="index-go-to-pending-payments-c2f6a92">
                 <div class="quick-icon"><i data-lucide="receipt"></i></div>
                 <div class="quick-label">Pagamentos</div>
                 <div class="quick-sub" id="qk-payments">— pendentes</div>
               </div>
-              <div class="quick-item m-card" data-on-click="index-quick-scan-receipt-from-dashboard-b9248c4">
+              <div class="quick-item m-card" data-manager-only="true" data-on-click="index-quick-scan-receipt-from-dashboard-b9248c4">
                 <div class="quick-icon"><i data-lucide="scan-line"></i></div>
                 <div class="quick-label">Registar Despesa</div>
                 <div class="quick-sub">Foto do talão</div>
@@ -333,7 +333,7 @@
 
           <div id="dash-desktop" class="dashboard-desktop-layout">
             <div class="kpi-grid dashboard-kpi-grid">
-              <div class="kpi-card dashboard-kpi-card">
+              <div class="kpi-card dashboard-kpi-card" data-manager-only="true">
                 <div class="kpi-label" title="Valor das reservas não canceladas">Total Reservado</div>
                 <div class="kpi-value" id="kpi-faturado">€—</div>
                 <div class="kpi-sub" id="kpi-financial-details" title="Com fatura: reservas não canceladas com número de fatura. Recebido: pagamentos registados, incluindo reservas canceladas.">Com fatura: — · Recebido: —</div>

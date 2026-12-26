@@ -6,6 +6,9 @@
 .dashboard-kpi-grid {
   gap: 18px;
 }
+/* Funcionário: sem «Total Reservado» são três cartões. */
+@media (min-width: 901px) { body:not(.role-manager-or-owner) .dashboard-kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 601px) and (max-width: 900px) { body:not(.role-manager-or-owner) .dashboard-kpi-grid > :last-child { grid-column: 1 / -1; } }
 
 .dashboard-kpi-card {
   min-height: 170px;

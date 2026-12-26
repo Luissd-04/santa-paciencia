@@ -522,9 +522,12 @@ async function main() {
   await page.evaluate(() => AppModules.core.ensureFeature('bloqueios').then(() => AppModules.bloqueios.openBlockModal()));
   const bloqueio = page.locator('.modal-bg.v2-janela:has(#blk-acc)');
   await expect(bloqueio.locator('.v2-pills button', { hasText: 'Suite Oliveira' })).toHaveAttribute('aria-checked', 'true');
-  await bloqueio.locator('#blk-start').fill(dates.addDays(today, 20));
-  await bloqueio.locator('#blk-end').fill(dates.addDays(today, 22));
-  await bloqueio.locator('#blk-end').dispatchEvent('change');
+  // O seletor de datas torna os campos só de leitura: espera-se por ele e
+  // preenche-se como ele faz (escrever antes disso falhava de vez em quando).
+  for (const [id, days] of [['#blk-start', 20], ['#blk-end', 22]]) {
+    await expect(bloqueio.locator(id)).toHaveAttribute('readonly', '');
+    await bloqueio.locator(id).evaluate((el, value) => { el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }, dates.addDays(today, days));
+  }
   await expect(bloqueio.locator('.v2-noites')).toContainText('3 noites bloqueadas');
   await page.keyboard.press('Escape');
   // Avisos: cartão com ícone em vez do emoji.

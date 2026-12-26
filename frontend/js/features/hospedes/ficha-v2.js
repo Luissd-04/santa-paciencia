@@ -26,6 +26,8 @@ function renderFichaV2(g) {
   view.classList.remove('hf2-a-editar');
 
   const core = AppModules.core;
+  // A equipa consulta: sem valores e sem botões que o servidor recusa.
+  const manage = core.canManage();
   const esc = core.escapeHtml;
   const D = window.ReservationDates;
   const eur = ReservationMoney.format;
@@ -58,13 +60,13 @@ function renderFichaV2(g) {
           ${ativas.length > 1 ? `<span class="badge badge-info">Repetente · ${ativas.length} estadias</span>` : ''}</div></div>
       <div class="hf2-actions">
         ${email ? `<a class="btn btn-ghost btn-sm" href="mailto:${esc(email)}">${core.lcIcon('mail', 15)} Email</a>` : ''}
-        <button type="button" class="btn btn-ghost btn-sm" data-on-click="hospedes-v2-editar">${core.lcIcon('pencil', 15)} Editar</button>
-        <button type="button" class="btn btn-primary btn-sm" data-on-click="index-nova-reserva-87b11c0">${core.lcIcon('plus', 15)} Nova reserva</button>
+        ${manage ? `<button type="button" class="btn btn-ghost btn-sm" data-on-click="hospedes-v2-editar">${core.lcIcon('pencil', 15)} Editar</button>
+        <button type="button" class="btn btn-primary btn-sm" data-on-click="index-nova-reserva-87b11c0">${core.lcIcon('plus', 15)} Nova reserva</button>` : ''}
       </div>
     </div>
-    <div class="hf2-kpis">
+    <div class="hf2-kpis${manage ? '' : ' is-3'}">
       ${kpi('bed-double', 'Estadias', ativas.length, `${noites} ${noites === 1 ? 'noite' : 'noites'} no total`)}
-      ${kpi('wallet', 'Total gasto', eur(total), ativas.length ? `média ${eur(total / ativas.length)} / estadia` : 'ainda sem estadias')}
+      ${manage ? kpi('wallet', 'Total gasto', eur(total), ativas.length ? `média ${eur(total / ativas.length)} / estadia` : 'ainda sem estadias') : ''}
       ${kpi('calendar', 'Última visita', ultima ? esc(dia(ultima.check_in)) : '—', ultima ? esc(ultima.accommodation_name || '') : 'ainda não veio')}
       ${kpi('calendar-clock', 'Próxima estadia', proxima ? esc(dia(proxima.check_in)) : '—', proxima ? esc(proxima.accommodation_name || '') : 'nada marcado')}
     </div>
@@ -73,12 +75,12 @@ function renderFichaV2(g) {
         ${reservas.length ? reservas.map(r => `<div class="hf2-res" role="button" tabindex="0" ${core.KEY_ACTIVATE} ${AppActions.attrs('click', 'detalhe-show-detail-3d67b14', [String(r.id)])}>
             <span class="hf2-ic">${core.lcIcon('calendar-check', 16)}</span>
             <span class="hf2-res-t"><b>${esc(dia(r.check_in))} → ${esc(dia(r.check_out))}</b><small>${esc([r.accommodation_name, r.id].filter(Boolean).join(' · '))}</small></span>
-            ${core.badgeEstado(r.status)}<b class="hf2-res-v">${eur(r.total_amount || 0)}</b></div>`).join('')
+            ${core.badgeEstado(r.status)}${manage ? `<b class="hf2-res-v">${eur(r.total_amount || 0)}</b>` : ''}</div>`).join('')
           : '<p class="hf2-empty">Ainda sem reservas.</p>'}</div>
       <div class="hf2-side">
         <div class="card hf2-card hf2-notes"><div class="hf2-card-h"><h3>Notas</h3>
-          <button type="button" class="btn btn-ghost btn-sm" data-on-click="hospedes-v2-editar-notas">${core.lcIcon('pencil', 14)} ${g.notes ? 'Editar' : 'Adicionar'}</button></div>
-          ${g.notes ? `<p class="hf2-note">${esc(g.notes)}</p>` : '<p class="hf2-empty">Sem notas. Alergias, preferências ou pedidos habituais ficam aqui e aparecem na ficha de cada reserva.</p>'}</div>
+          ${manage ? `<button type="button" class="btn btn-ghost btn-sm" data-on-click="hospedes-v2-editar-notas">${core.lcIcon('pencil', 14)} ${g.notes ? 'Editar' : 'Adicionar'}</button>` : ''}</div>
+          ${g.notes ? `<p class="hf2-note">${esc(g.notes)}</p>` : `<p class="hf2-empty">Sem notas.${manage ? ' Alergias, preferências ou pedidos habituais ficam aqui e aparecem na ficha de cada reserva.' : ''}</p>`}</div>
         ${outrasHtml(g.related || [])}
         <div class="card hf2-card"><div class="hf2-card-h"><h3>Dados pessoais</h3></div>
           ${pessoais.length ? pessoais.map(([k, v]) => `<div class="hf2-row"><span>${k}</span><b>${esc(v)}</b></div>`).join('') : '<p class="hf2-empty">Sem dados pessoais.</p>'}</div>
@@ -101,7 +103,7 @@ function outrasHtml(related) {
         const n = Number(r.reservation_count) || 0;
         return `<div class="hf2-res" role="button" tabindex="0" ${core.KEY_ACTIVATE} ${AppActions.attrs('click', 'lista-show-hospede-detail-4ac247d', [String(r.id)])}>
           <span class="hf2-ic">${core.lcIcon('user-round', 16)}</span>
-          <span class="hf2-res-t"><b>${esc(r.name)}</b><small>${esc([core.realEmail(r.email), r.phone].filter(Boolean).join(' · ') || 'sem contacto')}</small></span>
+          <span class="hf2-res-t"><b>${esc(r.name)}</b><small>${esc([core.realEmail(r.email), r.phone].filter(Boolean).join(' · ') || (core.canManage() ? 'sem contacto' : 'sem telefone'))}</small></span>
           <b class="hf2-res-v">${n} estadia${n === 1 ? '' : 's'}</b></div>`;
       }).join('')}</div>`;
 }

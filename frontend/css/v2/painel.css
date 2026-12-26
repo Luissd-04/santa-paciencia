@@ -16,6 +16,8 @@ html[data-look] .v2-painel { display: grid; gap: 18px; color: var(--v2-ink); fon
 .v2-empty { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--v2-muted); }
 
 .v2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+/* Funcionário: sem «Por receber» são três cartões. */
+.v2-kpis.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .v2-kpi { cursor: pointer; transition: transform .15s ease; }
 .v2-kpi:hover { transform: translateY(-1px); }
 .v2-kpi small { display: flex; align-items: center; gap: 8px; color: var(--v2-muted); font-size: 12.5px; font-weight: 500; }
@@ -68,6 +70,8 @@ html[data-look="vidro"][data-mode="claro"] .v2-btn { background: rgba(255, 255, 
   html[data-look] .v2-painel { gap: 14px; }
   .v2-head h2 { font-size: 28px; }
   .v2-kpis { gap: 12px; }
+  .v2-kpis.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v2-kpis.is-3 > :last-child { grid-column: 1 / -1; }
   .v2-kpi strong { font-size: 26px; }
   .v2-col, .v2-grid { gap: 14px; }
   .v2-card { padding: 16px; }

@@ -23,6 +23,8 @@ let accommodationBlocks = [];
 let blocksLoaded = false;
 
 async function loadBlocks() {
+  // Os bloqueios são da gestão (403 para o funcionário).
+  if (!AppModules.core.canManage()) { accommodationBlocks = []; return accommodationBlocks; }
   try {
     const res = await AppModules.core.apiGet('/api/accommodations/blocks');
     accommodationBlocks = res.data || [];

@@ -6,6 +6,9 @@ AppModules.define('core', {
   calMonth: { get: () => calMonth, set: value => { calMonth = value; } },
   calYear: { get: () => calYear, set: value => { calYear = value; } },
   currentUser: { get: () => currentUser, set: value => { currentUser = value; } },
+  canManage: { get: () => canManage },
+  canSeeMoney: { get: () => canManage },
+  canSeeIdentity: { get: () => canManage },
   editingId: { get: () => editingId, set: value => { editingId = value; } },
   openingReservationDetail: { get: () => openingReservationDetail, set: value => { openingReservationDetail = value; } },
   reservas: { get: () => reservas, set: value => { reservas = value; } },
@@ -31,6 +34,10 @@ let accommodations = [];
 let editingId = null;
 let calYear, calMonth;
 let currentUser = null;
+// O funcionário não recebe dinheiro nem a identificação dos hóspedes (o servidor
+// tira-os: middleware/staffResponse.js) e a gestão responde-lhe 403. Pergunta-se
+// ao desenhar, nunca ao arrancar: a pessoa pode trocar sem recarregar a página.
+function canManage() { return currentUser?.role !== 'staff'; }
 let servicosData = [
   { id: 'breakfast', name: 'Pequeno-almoço', value: 19 },
   { id: 'tourist_tax', name: 'Taxa turística', value: 3 },

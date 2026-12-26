@@ -4,7 +4,7 @@
               <button class="btn btn-ghost btn-sm" data-on-click="index-close-guest-modal-6f28c13"><i data-lucide="arrow-left"></i> Voltar</button>
               <i data-lucide="contact"></i> <span id="gedit-page-title">Ficha de hóspede</span>
             </span>
-            <button class="btn btn-primary btn-sm" id="btn-guardar-hospede" data-on-click="index-save-guest-edit-7605d58">
+            <button class="btn btn-primary btn-sm" id="btn-guardar-hospede" data-manager-only="true" data-on-click="index-save-guest-edit-7605d58">
               <i data-lucide="save" style="width:14px;height:14px;"></i> Guardar
             </button>
           </div>
@@ -23,7 +23,7 @@
           <label class="form-label">Apelido <span class="req-star">*</span></label>
           <input class="form-control" id="gedit-last-name" placeholder="Apelido" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Data de nascimento</label>
           <input class="form-control" id="gedit-birth-date" type="date" data-dp-birthdate autocomplete="off">
         </div>
@@ -31,15 +31,15 @@
           <label class="form-label">País <span class="req-star">*</span></label>
           <select class="form-control" id="gedit-country"></select>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Local de nascimento</label>
           <input class="form-control" id="gedit-birth-city" placeholder="Cidade de nascimento" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">País de nascimento</label>
           <select class="form-control" id="gedit-birth-country"></select>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Tipo de documento</label>
           <select class="form-control" id="gedit-doc-type">
             <option value="">— Selecionar —</option>
@@ -50,19 +50,19 @@
             <option value="outro">Outro</option>
           </select>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Nº de documento</label>
           <input class="form-control" id="gedit-doc-number" placeholder="XX000000" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">NIF</label>
           <input class="form-control" id="gedit-nif" placeholder="000 000 000" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Empresa</label>
           <input class="form-control" id="gedit-company" placeholder="Nome da empresa (opcional)" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">NIF da empresa</label>
           <input class="form-control" id="gedit-company-nif" placeholder="000 000 000" autocomplete="off">
         </div>
@@ -78,24 +78,24 @@
             <input class="form-control phone-number" id="gedit-phone" type="tel" placeholder="912 345 678" autocomplete="off">
           </div>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Email (canal)</label>
           <input class="form-control" id="gedit-email" type="email" placeholder="email@canal.com" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Email (pessoal)</label>
           <input class="form-control" id="gedit-email-personal" type="email" placeholder="email@pessoal.com" autocomplete="off">
         </div>
 
         <!-- ── Residência ── -->
-        <div class="section-subtitle form-full" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--cinza);padding-bottom:4px;border-bottom:1px solid var(--cinza-claro);margin-top:8px;">
+        <div class="section-subtitle form-full" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--cinza);padding-bottom:4px;border-bottom:1px solid var(--cinza-claro);margin-top:8px;" data-manager-only="true">
           <i data-lucide="map-pin"></i> Residência
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">Localidade</label>
           <input class="form-control" id="gedit-city" placeholder="Lisboa" autocomplete="off">
         </div>
-        <div class="form-group">
+        <div class="form-group" data-manager-only="true">
           <label class="form-label">País de residência</label>
           <select class="form-control" id="gedit-residence-country"></select>
         </div>
@@ -129,10 +129,10 @@
       <div id="gedit-reservas-historico" style="margin-top:24px;"></div>
 
       <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:24px;border-top:1px solid var(--borda);padding-top:16px;">
-        <button class="btn btn-ghost btn-sm" id="gedit-anonymize-btn" hidden>
+        <button class="btn btn-ghost btn-sm" id="gedit-anonymize-btn" data-manager-only="true" hidden>
           <i data-lucide="user-x" style="width:13px;height:13px;"></i> Anonimizar dados
         </button>
-        <button class="btn btn-danger btn-sm" id="gedit-delete-btn">
+        <button class="btn btn-danger btn-sm" id="gedit-delete-btn" data-manager-only="true">
           <i data-lucide="trash-2" style="width:13px;height:13px;"></i> Remover hóspede
         </button>
       </div>

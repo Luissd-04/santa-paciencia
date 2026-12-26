@@ -34,7 +34,15 @@ const normalize = value => LEGACY[value] || value;
 const capitalize = value => value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : '—';
 const reservation = value => RESERVATION[normalize(value)] || null;
 const payment = value => PAYMENT[normalize(value)] || null;
-const label = value => reservation(value)?.label || capitalize(value);
+// O funcionário não sabe o que está pago: para ele a reserva está por confirmar.
+let hidePayments = false;
+const TEAM_LABELS = { aguardar_pagamento: 'Por confirmar' };
+const label = value => (hidePayments && TEAM_LABELS[normalize(value)]) || reservation(value)?.label || capitalize(value);
+// Rótulos escritos no HTML ([data-status-label]), refeitos ao trocar de pessoa.
+function relabel(root = document) {
+  root.querySelectorAll('[data-status-label]').forEach(el => { el.textContent = label(el.dataset.statusLabel); });
+}
+function setHidePayments(hide) { hidePayments = hide; relabel(); }
 
 // Preenche um seletor de estado com as opções que o servidor devolveu.
 // `undo`: o estado para onde volta «desfazer o último passo» (status_undo do
@@ -58,7 +66,7 @@ function fillSelect(select, values, current, undo = null) {
 }
 
 window.ReservationStatus = Object.freeze({
-  RESERVATION, PAYMENT, PRECHECKIN, SELECTABLE, normalize, label, fillSelect, paymentGuestChip,
+  RESERVATION, PAYMENT, PRECHECKIN, SELECTABLE, normalize, label, relabel, setHidePayments, fillSelect, paymentGuestChip,
   guestLabel: value => reservation(value)?.guestLabel || capitalize(value),
   badge: value => reservation(value)?.badge || '',
   color: value => reservation(value)?.color || 'var(--cinza)',
@@ -66,6 +74,6 @@ window.ReservationStatus = Object.freeze({
   paymentBadge: value => payment(value)?.badge || '',
   precheckinLabel: value => PRECHECKIN[value]?.label || '—',
   precheckinBadge: value => PRECHECKIN[value]?.badge || '',
-  options: () => SELECTABLE.map(value => ({ v: value, l: RESERVATION[value].label })),
+  options: () => SELECTABLE.map(value => ({ v: value, l: label(value) })),
 });
 })();

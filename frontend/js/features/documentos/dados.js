@@ -77,6 +77,9 @@ const json = (value, fallback) => {
 };
 const metodo = p => (String(p.id || '').startsWith('stripe-') ? 'Cartão · Stripe' : (METODOS[p.method] || p.method || '—'));
 const limpo = value => String(value ?? '').trim();
+// A equipa não recebe valores nem a identificação do hóspede: os documentos
+// dela saem sem essas linhas, em vez de as mostrarem a zero ou com traço.
+const semReservado = () => !core().canSeeMoney();
 
 // Texto vindo de formulários: o Excel e o CSV não o podem ler como fórmula.
 // Estrito (CSV): qualquer texto começado por = + - @ ganha um apóstrofo.
@@ -302,7 +305,8 @@ function blocosReserva(r, e, cab) {
       { texto: limpo(r.guest_name) || '—', forte: true },
       limpo(r.guest_company) ? { texto: limpo(r.guest_company) } : null,
       email ? { texto: email } : null,
-      { texto: [limpo(r.guest_phone), `NIF ${limpo(r.guest_nif) || '—'}`].filter(Boolean).join(' · ') },
+      semReservado() ? (limpo(r.guest_phone) ? { texto: limpo(r.guest_phone) } : null)
+        : { texto: [limpo(r.guest_phone), `NIF ${limpo(r.guest_nif) || '—'}`].filter(Boolean).join(' · ') },
       r.status !== 'cancelada' ? { texto: `Pré-check-in: ${PRECHECKIN[r.precheckin_state] || 'por fazer'}`, tom: r.precheckin_state === 'preenchido' ? 'ok' : 'suave' } : null,
     ].filter(Boolean) },
     { titulo: 'Estadia', linhas: [
@@ -329,7 +333,7 @@ function camposReserva(r, e) {
     { rotulo: 'Canal', valor: core().channelLabel(r.channel) || '—' },
     { rotulo: 'Estado', valor: window.ReservationStatus.label(r.status) },
     { rotulo: 'Pré-check-in', valor: PRECHECKIN[r.precheckin_state] || 'por fazer' },
-  ];
+  ].filter(campo => !(semReservado() && ['Email', 'NIF'].includes(campo.rotulo)));
 }
 
 function tabelaPagamentos(r, lista, { total, paid }) {
@@ -354,10 +358,15 @@ function tabelaPagamentos(r, lista, { total, paid }) {
 function fichaReserva(r) {
   const doc = base(r, 'ficha', 'Ficha de reserva', 'ficha-reserva');
   const e = estadia(r);
-  const total = arred(r.total_amount), paid = arred(r.amount_paid);
-  const cobradas = linhasCobradas(r, e);
   doc.blocos = blocosReserva(r, e, doc.cabecalho);
   doc.campos = camposReserva(r, e);
+  if (semReservado()) {
+    doc.condicoes = [r.breakfast_included ? { rotulo: 'Pequeno-almoço', texto: 'incluído.' } : null, ...notas(r)].filter(Boolean);
+    doc.folhas = [{ nome: 'Ficha', titulo: true, campos: true }];
+    return doc;
+  }
+  const total = arred(r.total_amount), paid = arred(r.amount_paid);
+  const cobradas = linhasCobradas(r, e);
   const lista = pagamentos(r);
   doc.tabelas = [tabelaLinhas(cobradas), tabelaPagamentos(r, lista, { total, paid })];
   doc.condicoes = [...condicoesPagamento(r, e, paid), ...notas(r)];
@@ -494,6 +503,18 @@ function fichaHospede(g, r, { documentoCompleto = false } = {}) {
     { rotulo: 'Notas', texto: limpo(g.notes) || '—' },
     { rotulo: 'RGPD', texto: g.rgpd_consent ? `consentimento dado${g.rgpd_consent_date ? ` a ${dataCurta(diaDoInstante(g.rgpd_consent_date))}` : ''}.` : 'sem consentimento registado.' },
   ];
+  if (semReservado()) {
+    doc.resumo = doc.resumo.filter(item => item.rotulo !== 'Total gasto');
+    doc.blocos[0].linhas = doc.blocos[0].linhas.filter(linha => !/^(Documento|Data de nascimento|NIF):/.test(linha.texto));
+    doc.blocos[1].linhas = [
+      { texto: limpo(g.phone) || 'Sem telefone', tom: limpo(g.phone) ? undefined : 'suave' },
+      doc.blocos[1].linhas.at(-1),
+    ];
+    doc.campos = doc.campos.filter(campo => !['Documento', 'Nascimento', 'Email', 'NIF', 'Morada'].includes(campo.rotulo));
+    doc.tabelas[0].colunas = doc.tabelas[0].colunas.filter(coluna => coluna.chave !== 'valor');
+    doc.tabelas[0].linhas.forEach(linha => { delete linha.c.valor; });
+    doc.tabelas[0].totais = [];
+  }
   if (!documentoCompleto && limpo(g.document_number)) doc.condicoes.push({ rotulo: 'Documento', texto: 'número parcialmente oculto (dados pessoais).' });
   doc.folhas = [{ nome: 'Hóspede', titulo: true, campos: true, tabela: 'estadias' }];
   return doc;
