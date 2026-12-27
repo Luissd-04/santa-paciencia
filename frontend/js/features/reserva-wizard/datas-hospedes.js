@@ -4,6 +4,9 @@ AppModules.define('reservas', {
   _availTimer: { get: () => _availTimer, set: value => { _availTimer = value; } },
   _unavailableSuites: { get: () => _unavailableSuites, set: value => { _unavailableSuites = value; } },
   formatDateForBirthInput: { get: () => formatDateForBirthInput },
+  keepNameParts: { get: () => keepNameParts },
+  nameParts: { get: () => nameParts },
+  setField: { get: () => setField },
   getBirthDateValue: { get: () => getBirthDateValue },
   getExtraOccupancyCharge: { get: () => getExtraOccupancyCharge },
   handleBirthDateInput: { get: () => handleBirthDateInput },
@@ -130,7 +133,33 @@ function formatDateForBirthInput(value) {
   return window.ReservationDates?.formatPtDate(value) || value || '';
 }
 
+// Um país gravado que não esteja nesta lista (pré-check-in, SIBA) entra como
+// opção: sem isto o campo ficava vazio e o valor perdia-se ao guardar.
+function setField(el, value) {
+  if (!el) return;
+  if (el.tagName === 'SELECT' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value, value));
+  el.value = value || '';
+}
+
+// O nome próprio e o apelido como estão na ficha: ao guardar sem mudar o nome não
+// se volta a parti-lo no primeiro espaço («Ana Maria | Silva»). Um boletim do
+// SIBA leva os dois em separado.
+function keepNameParts(input, g) {
+  if (!input) return;
+  input.dataset.first = g?.first_name || '';
+  input.dataset.last = g?.last_name || '';
+}
+function nameParts(input) {
+  const full = (input?.value || '').trim();
+  const { first = '', last = '' } = input?.dataset || {};
+  if (full && [first, last].filter(Boolean).join(' ') === full) return { first_name: first, last_name: last };
+  const parts = full.split(' ');
+  return { first_name: parts[0] || '', last_name: parts.slice(1).join(' ') };
+}
+
+// Só o ano (há documentos sem dia nem mês): 1 de janeiro, a regra do SIBA.
 function normalizeBirthDateValue(value) {
+  if (/^\d{4}$/.test(String(value || '').trim())) value = `${String(value).trim()}-01-01`;
   return window.ReservationDates?.normalizeIsoDate(value, {
     minYear: 1900,
     maxYear: new Date().getFullYear()
@@ -228,6 +257,10 @@ function renderExtraGuests() {
   const existing = Array.from(container.querySelectorAll('.extra-guest-row')).map(row => ({
     guest_id:        row.dataset.guestId || '',
     nome_completo:   row.querySelector('[data-field="nome_completo"]')?.value   || '',
+    first:           row.querySelector('[data-field="nome_completo"]')?.dataset.first || '',
+    last:            row.querySelector('[data-field="nome_completo"]')?.dataset.last || '',
+    residence:       row.querySelector('[data-field="residence"]')?.value       || '',
+    city:            row.querySelector('[data-field="city"]')?.value            || '',
     email:           row.querySelector('[data-field="email"]')?.value           || '',
     tel_prefix:      row.querySelector('[data-field="tel_prefix"]')?.value      || '+351',
     tel_num:         row.querySelector('[data-field="tel_num"]')?.value         || '',
@@ -267,7 +300,7 @@ function renderExtraGuests() {
         <div class="form-grid" style="margin:0;gap:12px;">
           <div class="form-group form-full" style="margin-bottom:0;">
             <label class="form-label">Nome Completo <span class="req-star">*</span></label>
-            <input class="form-control" data-field="nome_completo" placeholder="Nome completo" value="${p.nome_completo || ''}" autocomplete="off">
+            <input class="form-control" data-field="nome_completo" placeholder="Nome completo" data-first="${AppModules.core.escapeHtml(p.first || '')}" data-last="${AppModules.core.escapeHtml(p.last || '')}" value="${AppModules.core.escapeHtml(p.nome_completo || '')}" autocomplete="off">
           </div>
           ${!isChild ? `<div class="form-group" style="margin-bottom:0;">
             <label class="form-label">Email</label>
@@ -319,6 +352,14 @@ function renderExtraGuests() {
             <select class="form-control" data-field="doc_emissor">${countryOpts}</select>
           </div>
           <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">País de residência</label>
+            <select class="form-control" data-field="residence">${countryOpts}</select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label">Localidade de residência</label>
+            <input class="form-control" data-field="city" value="${AppModules.core.escapeHtml(p.city || '')}" autocomplete="off">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
             <label class="form-label">NIF</label>
             <input class="form-control" data-field="nif" placeholder="000 000 000" value="${p.nif || ''}" autocomplete="off">
           </div>
@@ -340,11 +381,13 @@ function renderExtraGuests() {
     const prefixSel = row.querySelector('[data-field="tel_prefix"]');
     if (prefixSel && p.tel_prefix) prefixSel.value = p.tel_prefix;
     const countrySel = row.querySelector('[data-field="country"]');
-    if (countrySel && p.country) countrySel.value = p.country;
+    if (p.country) setField(countrySel, p.country);
     const docSel = row.querySelector('[data-field="doc_type"]');
     if (docSel && p.doc_type) docSel.value = p.doc_type;
     const emissorSel = row.querySelector('[data-field="doc_emissor"]');
-    if (emissorSel && p.doc_emissor) emissorSel.value = p.doc_emissor;
+    if (p.doc_emissor) setField(emissorSel, p.doc_emissor);
+    const residenceSel = row.querySelector('[data-field="residence"]');
+    if (p.residence) setField(residenceSel, p.residence);
     updateExtraForeignReqs(row);
   });
 
@@ -403,9 +446,10 @@ function extraGuestSelect(idx, gIdx) {
   if (!g) return;
   const row = document.querySelector(`.extra-guest-row[data-extra-idx="${idx}"]`);
   if (!row) return;
-  const setVal = (field, val) => { const el = row.querySelector(`[data-field="${field}"]`); if (el) el.value = val || ''; };
+  const setVal = (field, val) => { const el = row.querySelector(`[data-field="${field}"]`); setField(el, val); };
   row.dataset.guestId = g.id || '';
   setVal('nome_completo', [g.first_name, g.last_name].filter(Boolean).join(' ') || g.name || '');
+  keepNameParts(row.querySelector('[data-field="nome_completo"]'), g);
   setVal('email',       g.email);
   const rawPhone = g.phone || '';
   const mc = AppModules.reservas.DIAL_COUNTRIES.find(c => rawPhone.startsWith(c.dial));
@@ -417,6 +461,8 @@ function extraGuestSelect(idx, gIdx) {
   setVal('doc_type',    g.document_type);
   setVal('doc_number',  g.document_number);
   setVal('doc_emissor', g.document_issuer_country);
+  setVal('residence',   g.residence_country);
+  setVal('city',        g.city);
   setVal('nif',         g.nif);
   updateExtraForeignReqs(row);
   AppUI.refreshDropdowns(row);

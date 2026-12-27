@@ -477,7 +477,7 @@ function formatEUR(value) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Bandeiras de país — SVG via flag-icons (css/vendor/flag-icons.min.css).
+   Bandeiras de país — SVG via flag-icons (css/vendor/flag-icons-7.5.0/flag-icons.min.css).
    Substitui os emoji de bandeira (regional indicators), que o Windows
    não desenha (mostra "PT", "GB"...). Recebe um código ISO 3166-1
    alpha-2; devolve um <span class="fi fi-xx"> ou um globo de fallback.
@@ -493,7 +493,7 @@ function ensureFlagStyles() {
   if (document.querySelector('link[href*="flag-icons"]')) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet';
-  link.href = '/css/vendor/flag-icons.min.css';
+  link.href = '/css/vendor/flag-icons-7.5.0/flag-icons.min.css';
   document.head.append(link);
 }
 

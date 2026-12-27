@@ -25,7 +25,7 @@ async function main() {
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   const engine = process.env.BROWSER_ENGINE === 'webkit' ? webkit : chromium;
   browser = await engine.launch({ headless: true });
-  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: 'pt-PT', ...devices['iPhone 13'], serviceWorkers: 'block' });
   await context.route('https://**/*', route => route.abort());
   const page = await context.newPage();
   const errors = [];

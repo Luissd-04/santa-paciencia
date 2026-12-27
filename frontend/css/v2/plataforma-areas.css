@@ -1,11 +1,3 @@
-.pl-nav-group { border:0; margin:2px 0; }
-.pl-nav-group summary { display:flex; align-items:center; gap:10px; min-height:42px; padding:8px 12px; border-radius:12px; cursor:pointer; font-weight:600; list-style:none; color:var(--v2-side-ink); }
-.pl-nav-group summary::-webkit-details-marker { display:none; }
-.pl-nav-group summary::after { content:'›'; margin-left:auto; transform:rotate(0deg); }
-.pl-nav-group[open] summary::after { transform:rotate(90deg); }
-.pl-nav-group summary:hover,.pl-nav-group[open] summary { background:var(--v2-side-active); }
-.pl-nav-group summary :is(i,svg) { width:18px; height:18px; flex-shrink:0; }
-.pl-nav-group .pl-nav-item { margin:2px 0 2px 12px; font-size:12.5px; min-height:36px; }
 .pl-nav { flex:none; }
 .pl-side-foot { margin-top:auto; }
 .ws-toolbar,.ws-tabs,.ws-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

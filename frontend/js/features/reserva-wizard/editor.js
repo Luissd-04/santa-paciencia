@@ -142,16 +142,18 @@ async function openEditModal(id) {
       document.getElementById('f-tel-num').value = rawPhone;
     }
     const countryName = guestFull.country || guestFull.nationality || '';
-    document.getElementById('f-pais').value           = countryName;
+    AppModules.reservas.setField(document.getElementById('f-pais'), countryName);
     document.getElementById('f-doc-tipo').value          = guestFull.document_type || '';
     document.getElementById('f-doc-num').value           = guestFull.document_number || '';
-    document.getElementById('f-doc-emissor').value       = guestFull.document_issuer_country || '';
+    AppModules.reservas.setField(document.getElementById('f-doc-emissor'), guestFull.document_issuer_country);
     document.getElementById('f-nascimento').value        = AppModules.reservas.formatDateForBirthInput(guestFull.birth_date || '');
     document.getElementById('f-local-nascimento').value  = guestFull.birth_city || '';
     AppModules.reservas.updateForeignRequirements();
     document.getElementById('f-nif').value            = guestFull.nif || '';
     document.getElementById('f-empresa').value        = guestFull.company || '';
     document.getElementById('f-cidade').value         = guestFull.city || '';
+    AppModules.reservas.setField(document.getElementById('f-residencia'), guestFull.residence_country);
+    AppModules.reservas.keepNameParts(document.getElementById('f-nome-completo'), guestFull);
 
     document.getElementById('f-checkin').value       = AppModules.core.formatDateForStandardInput(r.check_in || '');
     document.getElementById('f-checkout').value      = AppModules.core.formatDateForStandardInput(r.check_out || '');
@@ -181,9 +183,10 @@ async function openEditModal(id) {
       const rows = document.querySelectorAll('.extra-guest-row');
       if (!rows[idx]) return;
       const row = rows[idx];
-      const setVal = (field, val) => { const el = row.querySelector(`[data-field="${field}"]`); if (el) el.value = val || ''; };
+      const setVal = (field, val) => { const el = row.querySelector(`[data-field="${field}"]`); AppModules.reservas.setField(el, val); };
       row.dataset.guestId = g.id || '';
       setVal('nome_completo', [g.first_name, g.last_name].filter(Boolean).join(' ') || g.name || '');
+      AppModules.reservas.keepNameParts(row.querySelector('[data-field="nome_completo"]'), g);
       setVal('email',      g.email);
       const rawP = g.phone || '';
       const mc = AppModules.reservas.DIAL_COUNTRIES.find(c => rawP.startsWith(c.dial));
@@ -195,6 +198,8 @@ async function openEditModal(id) {
       setVal('doc_type',       g.document_type);
       setVal('doc_number',     g.document_number);
       setVal('doc_emissor',    g.document_issuer_country);
+      setVal('residence',      g.residence_country);
+      setVal('city',           g.city);
       setVal('nif',            g.nif);
     });
     // Idades das crianças derivadas das datas de nascimento agora preenchidas

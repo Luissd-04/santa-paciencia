@@ -133,6 +133,12 @@ const orgHref = id => `/plataforma/clientes/${encodeURIComponent(id)}`;
 // Ligação interna: o clique passa pelo router (shell.js), o href fica para abrir noutro separador.
 const link = (href, inner, cls = '') => `<a class="${cls}" href="${esc(href)}" ${AppActions.attrs('click', 'pl-ir')}>${inner}</a>`;
 
+// Número com título e legenda; com `href`, o cartão inteiro é uma ligação.
+function tile(label, value, sub, href = '') {
+  const inner = `<small>${esc(label)}</small><strong>${typeof value === 'string' ? esc(value) : num(value)}</strong><span>${esc(sub)}</span>`;
+  return href ? link(href, inner, 'v2-card v2-kpi pl-tile') : `<div class="v2-card v2-kpi pl-tile pl-static">${inner}</div>`;
+}
+
 function integrationsHtml(org) {
   return `<span class="pl-ints">${INTEGRATIONS.map(([key, label]) => {
     const [tone, text] = INTEGRATION_STATE[org.integrations?.[key]] || INTEGRATION_STATE.off;
@@ -143,6 +149,6 @@ function integrationsHtml(org) {
 const fmt = {
   STATUS, TICKET_STATUS, TICKET_TYPE, INTEGRATIONS, INTEGRATION_STATE, PROVIDERS, DEVICES, DISPLAY, ROLES, BUCKETS,
   esc, num, parseDate, relativo, since, dateTime, dateLong, weekLabel, bytes, duration,
-  providerKey, providerLabel, viewName, icon, statusOf, chip, stateHtml, planName, planHtml, empty, orgHref, link, integrationsHtml,
+  providerKey, providerLabel, viewName, icon, statusOf, chip, stateHtml, planName, planHtml, empty, orgHref, link, tile, integrationsHtml,
 };
 })();

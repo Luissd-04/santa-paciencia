@@ -117,7 +117,7 @@ function drawCal() {
 
     const dayCells = week.map(day => {
       const blocked = dayIsBlocked(day);
-      return `<div class="cal-day${day.otherMonth ? ' other-month' : ''}${day.isToday ? ' today' : ''}${day.dateStr === selectedDay ? ' is-selected' : ''}${blocked ? ' cal-day-blocked' : ''}" ${dayClickAttr(day)}${blocked ? ' title="🔒 Data bloqueada — clique para editar"' : ''}>
+      return `<div class="cal-day${day.otherMonth ? ' other-month' : ''}${day.isToday ? ' today' : ''}${day.dateStr === selectedDay ? ' is-selected' : ''}${blocked ? ' cal-day-blocked' : ''}" ${dayClickAttr(day)}${blocked ? ` title="${AppModules.core.escapeHtml(AppModules.bloqueios.dayBlockTitle(day.dateStr, filters.suite))}"` : ''}>
         <div class="day-num">${day.dayNum}</div>
         ${blocked ? '<span class="cal-day-lock">🔒</span>' : ''}
       </div>`;
@@ -298,8 +298,9 @@ function dayPanelShown() {
 }
 
 function pickCalendarDay(dateStr) {
+  // A equipa não cria reservas: sem painel, tocar num dia não faz nada.
   if (dayPanelShown()) selectAgendaDate(dateStr);
-  else AppModules.reservas.openModalFromCalendar(dateStr);
+  else if (AppModules.core.canManage()) AppModules.reservas.openModalFromCalendar(dateStr);
 }
 
 function renderCalendarAgenda(monthDays, filters = AppModules.calendario.getCalendarFilters(), targetId = 'calendar-agenda-mobile') {
@@ -326,7 +327,7 @@ function renderCalendarAgenda(monthDays, filters = AppModules.calendario.getCale
       return { label: `${label}, ${count} reserva${count === 1 ? '' : 's'}`, dots: count ? ['currentColor'] : [] };
     },
     summary: counts,
-    headingActions: `<button type="button" class="btn btn-ghost btn-sm agenda-day-new" ${AppActions.attrs('click', 'mes-agenda-new-for-day', [selected])}>${AppModules.core.lcIcon('plus', 14)} Nova reserva</button>`,
+    headingActions: !AppModules.core.canManage() ? '' : `<button type="button" class="btn btn-ghost btn-sm agenda-day-new" ${AppActions.attrs('click', 'mes-agenda-new-for-day', [selected])}>${AppModules.core.lcIcon('plus', 14)} Nova reserva</button>`,
     listHtml: dayReservations.map(r => {
         const suites = AppModules.calendario.calReservationSuiteInfo(r);
         const taskMarks = AppModules.calendario.calTaskMarkLabels(r);
@@ -343,7 +344,7 @@ function renderCalendarAgenda(monthDays, filters = AppModules.calendario.getCale
           <span class="agenda-reservation-meta">${AppModules.core.lcIcon('moon', 16)} ${nights} noite${nights === 1 ? '' : 's'}</span>
           <span class="agenda-reservation-meta">${AppModules.core.lcIcon('users', 16)} ${adults}${children}</span>
         </button>`;
-      }).join(''),
+      }).join('') + (AppModules.bloqueios.dayBlocksHtml?.(selected, filters.suite) || ''),
     emptyText: 'Sem reservas visíveis neste dia.',
   });
   if (window.lucide) lucide.createIcons();
@@ -364,7 +365,11 @@ AppActions.register({
   "mes-agenda-open-modal-from-calendar-76a36bf": (el, event, args) => { pickCalendarDay(args[0]) },
   "mes-agenda-new-for-day": (el, event, args) => { AppModules.reservas.openModalFromCalendar(args[0]) },
   "mes-agenda-toggle-day-panel": () => { toggleDayPanel() },
-  "mes-agenda-open-block-from-calendar-969183d": (el, event, args) => { AppModules.bloqueios.openBlockFromCalendar(args[0], args[1]) },
+  "mes-agenda-open-block-from-calendar-969183d": (el, event, args) => {
+    // Com o painel do dia à vista, é lá que se veem os bloqueios importados.
+    if (dayPanelShown() && AppModules.bloqueios.hasImportedBlockOn(args[0], args[1])) selectAgendaDate(args[0]);
+    else AppModules.bloqueios.openBlockFromCalendar(args[0], args[1]);
+  },
 }, "click");
 
 })();

@@ -105,6 +105,12 @@ const FEATURE_MODULES = {
       'js/features/hospedes/exportacao.js',
     ],
   },
+  // SIBA (boletins de alojamento): página dentro de Hóspedes e a secção das
+  // Definições. Usa a lista de países e a ficha dos hóspedes.
+  siba: {
+    deps: ['hospedes'],
+    scripts: ['js/features/siba/pagina.js', 'js/features/siba/boletim.js', 'js/features/siba/configuracao.js'],
+  },
   alojamentos: {
     // openLogoCrops: o mesmo «Ajustar logótipo» serve a marca da organização (Área do proprietário).
     actions: ['exportAlojamentosXLS', 'exportAlojamentosPDF', 'importAlojamentosXLS', 'openLogoCrops'],
@@ -120,6 +126,7 @@ const FEATURE_MODULES = {
       'js/features/alojamentos/cartoes-v2.js',
       'js/features/alojamentos/config-v2.js',
       'js/features/alojamentos/prontidao-emails.js',
+      'js/features/alojamentos/calendarios-ligados.js',
     ],
   },
   despesas: {
@@ -192,6 +199,7 @@ const VIEW_FEATURE = {
   eventos: 'eventos',
   hospedes: 'hospedes',
   'hospede-detalhe': 'hospedes',
+  siba: 'siba',
   alojamentos: 'alojamentos',
   'alojamento-detalhe': 'alojamentos',
   despesas: 'despesas',
@@ -218,6 +226,7 @@ const VIEW_MARKUP = {
   'alojamento-detalhe': 'views/alojamento-detalhe.html',
   hospedes: 'views/hospedes.html',
   'hospede-detalhe': 'views/hospede-detalhe.html',
+  siba: 'views/siba.html',
   invoice: 'views/invoice.html',
   despesas: 'views/despesas.html',
   relatorios: 'views/relatorios.html',
@@ -362,6 +371,7 @@ function ensureViewMarkup(feature) {
       // deste fragmento existir. Sem isto, os <select data-enhance-select>
       // da vista ficavam por transformar (largura nativa, sem o dropdown
       // customizado) até algo mais os voltar a tocar.
+      window.ReservationStatus?.relabel(container);
       AppModules.core.fillChannelControls(container);
       AppModules.core.fillAccommodationControls(container);
       if (window.AppUI) AppUI.enhanceSelects(container);

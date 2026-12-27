@@ -1,5 +1,7 @@
 // Estado privado; interface partilhada em AppModules.precheckin.
 (() => {
+const { t, plural, headers } = window.GuestI18n;
+const countryLabel = country => AppModules.countries.label(country);
 const $ = id => document.getElementById(id);
 const token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
 let reservationData = null;
@@ -44,12 +46,12 @@ function flagHtml(code) {
 
 async function api(path, options = {}) {
   const res = await fetch(path, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+    headers: { 'Content-Type': 'application/json', ...headers(), ...(options.headers || {}) },
     ...options,
   });
   const payload = await res.json().catch(() => ({}));
   if (!res.ok || payload.success === false) {
-    const error = new Error(payload.error || 'Pedido indisponível.');
+    const error = new Error(payload.error || t('Pedido indisponível.'));
     error.fieldErrors = payload.fieldErrors;
     error.contact = payload.contact;
     throw error;
@@ -60,34 +62,34 @@ async function api(path, options = {}) {
 function guestForm(guest, index, numAdults) {
   const isChild = index > 0 && index >= (numAdults ?? 99);
   const label = index === 0
-    ? 'Hóspede principal'
-    : isChild ? `Hóspede ${index + 1} — criança` : `Hóspede ${index + 1}`;
+    ? t('Hóspede principal')
+    : isChild ? t`Hóspede ${index + 1} — criança` : t`Hóspede ${index + 1}`;
   return `
     <details class="guest-card" data-guest="${index}" data-is-child="${isChild}" ${index === 0 ? 'open' : ''}>
-      <summary><span><small>${label}</small><strong class="pc-guest-name">${escapeAttr(guest?.name || label)}</strong></span><span class="pc-guest-status">Por preencher</span></summary>
+      <summary><span><small>${label}</small><strong class="pc-guest-name">${escapeAttr(guest?.name || label)}</strong></span><span class="pc-guest-status">${t('Por preencher')}</span></summary>
       <div class="pc-guest-fields">
       <label>
-        <span>Nome completo *</span>
-        <input data-field="name" required value="${escapeAttr(guest?.name || '')}" placeholder="Nome completo" autocomplete="off">
+        <span>${t('Nome completo *')}</span>
+        <input data-field="name" required value="${escapeAttr(guest?.name || '')}" placeholder="${t('Nome completo')}" autocomplete="off">
       </label>
       ${index === 0 ? `
       <div class="field-grid two">
         <label>
-          <span>Email *</span>
-          <input data-field="email" type="email" required value="${escapeAttr(guest?.email || '')}" placeholder="email@exemplo.com" autocomplete="email">
+          <span>${t('Email *')}</span>
+          <input data-field="email" type="email" required value="${escapeAttr(guest?.email || '')}" placeholder="${t('email@exemplo.com')}" autocomplete="email">
         </label>
         <label>
-          <span>Telefone</span>
+          <span>${t('Telefone')}</span>
           <input data-field="phone" type="tel" value="${escapeAttr(guest?.phone || '')}" placeholder="+351 900 000 000" autocomplete="tel">
         </label>
       </div>` : ''}
       <div class="field-grid two">
         <label>
-          <span data-base-label="Data de nascimento">Data de nascimento${isChild ? ' *' : ''}</span>
-          <input data-field="birth_date" ${isChild ? 'required' : 'data-foreign-required'} class="birth-input pc-birth-input" type="text" inputmode="numeric" maxlength="10" placeholder="dd-mm-aaaa" value="${escapeAttr(displayDate(guest?.birth_date || ''))}" autocomplete="off">
+          <span data-base-label="${t('Data de nascimento')}">${t('Data de nascimento')}${isChild ? ' *' : ''}</span>
+          <input data-field="birth_date" ${isChild ? 'required' : 'data-foreign-required'} class="birth-input pc-birth-input" type="text" inputmode="numeric" maxlength="10" placeholder="${t('dd-mm-aaaa')}" value="${escapeAttr(displayDate(guest?.birth_date || ''))}" autocomplete="off">
         </label>
         <label>
-          <span>Nacionalidade *</span>
+          <span>${t('Nacionalidade *')}</span>
           <div class="country-search">
             <input data-field="nationality" class="country-input pc-country-input" required value="${escapeAttr(guest?.nationality || guest?.country || '')}" placeholder="Portugal" autocomplete="off">
             <div class="country-dropdown" style="display:none;"></div>
@@ -96,38 +98,38 @@ function guestForm(guest, index, numAdults) {
       </div>
       <div class="field-grid two">
         <label class="foreign-field">
-          <span data-base-label="País de residência">País de residência</span>
+          <span data-base-label="${t('País de residência')}">${t('País de residência')}</span>
           <div class="country-search">
             <input data-field="residence_country" data-foreign-required class="country-input pc-country-input" value="${escapeAttr(guest?.residence_country || '')}" placeholder="Portugal" autocomplete="off">
             <div class="country-dropdown" style="display:none;"></div>
           </div>
         </label>
         <label class="foreign-field">
-          <span data-base-label="Tipo de documento">Tipo de documento</span>
+          <span data-base-label="${t('Tipo de documento')}">${t('Tipo de documento')}</span>
           <select data-field="document_type" data-foreign-required>
-            <option value="">Escolher...</option>
-            ${[['passaporte', 'Passaporte'], ['cc', 'Cartão de cidadão / ID'], ['bi', 'Bilhete de identidade'], ['nie', 'NIE'], ['outro', 'Outro']].map(([value, label]) =>
+            <option value="">${t('Escolher...')}</option>
+            ${[['passaporte', t('Passaporte')], ['cc', t('Cartão de cidadão / ID')], ['bi', t('Bilhete de identidade')], ['nie', 'NIE'], ['outro', t('Outro')]].map(([value, label]) =>
               `<option value="${value}" ${(({ passport: 'passaporte', id_card: 'cc', other: 'outro' })[guest?.document_type] || guest?.document_type) === value ? 'selected' : ''}>${label}</option>`).join('')}
           </select>
         </label>
       </div>
       <div class="field-grid two">
         <label class="foreign-field">
-          <span data-base-label="Número do documento">Número do documento</span>
-          <input data-field="document_number" data-foreign-required value="${escapeAttr(guest?.document_number || '')}" placeholder="Documento" autocomplete="off">
+          <span data-base-label="${t('Número do documento')}">${t('Número do documento')}</span>
+          <input data-field="document_number" data-foreign-required value="${escapeAttr(guest?.document_number || '')}" placeholder="${t('Documento')}" autocomplete="off">
         </label>
         <label class="foreign-field">
-          <span data-base-label="País emissor do documento">País emissor do documento</span>
+          <span data-base-label="${t('País emissor do documento')}">${t('País emissor do documento')}</span>
           <div class="country-search">
             <input data-field="document_issuer_country" data-foreign-required class="country-input pc-country-input" value="${escapeAttr(guest?.document_issuer_country || guest?.nationality || guest?.country || '')}" placeholder="Portugal" autocomplete="off">
             <div class="country-dropdown" style="display:none;"></div>
           </div>
         </label>
       </div>
-      ${index > 0 ? '<button type="button" class="pc-text-button foreign-field" data-copy-residence>Usar país de residência do hóspede principal</button>' : ''}
-      <button type="button" class="pc-text-button foreign-field" data-copy-nationality>Usar a nacionalidade como país emissor</button>
+      ${index > 0 ? `<button type="button" class="pc-text-button foreign-field" data-copy-residence>${t('Usar país de residência do hóspede principal')}</button>` : ''}
+      <button type="button" class="pc-text-button foreign-field" data-copy-nationality>${t('Usar a nacionalidade como país emissor')}</button>
       ${index === 0 ? companyFields(guest) : ''}
-      ${index > 0 ? '<button type="button" class="secondary-btn" data-complete-guest>Concluir hóspede</button>' : ''}
+      ${index > 0 ? `<button type="button" class="secondary-btn" data-complete-guest>${t('Concluir hóspede')}</button>` : ''}
       </div>
     </details>
   `;
@@ -140,23 +142,23 @@ function companyFields(guest) {
     <label class="pc-company-toggle">
       <input type="checkbox" data-field="is_company" ${isCompany ? 'checked' : ''}>
       <span class="pc-company-copy">
-        <strong>Esta reserva é em nome de uma empresa</strong>
-        <small>Adicionar dados de faturação da empresa</small>
+        <strong>${t('Esta reserva é em nome de uma empresa')}</strong>
+        <small>${t('Adicionar dados de faturação da empresa')}</small>
       </span>
       <span class="pc-company-switch" aria-hidden="true"></span>
     </label>
     <label data-nif-field="personal" ${isCompany ? 'hidden' : ''}>
-      <span>NIF <em class="opt-hint">(só se quiser fatura com número fiscal português)</em></span>
-      <input data-field="nif" inputmode="numeric" maxlength="20" value="${escapeAttr(guest?.nif || '')}" placeholder="Número de identificação fiscal" autocomplete="off">
+      <span>${t('NIF')} <em class="opt-hint">${t('(só se quiser fatura com número fiscal português)')}</em></span>
+      <input data-field="nif" inputmode="numeric" maxlength="20" value="${escapeAttr(guest?.nif || '')}" placeholder="${t('Número de identificação fiscal')}" autocomplete="off">
     </label>
     <div class="field-grid two pc-company-fields" data-nif-field="company" ${isCompany ? '' : 'hidden'}>
       <label>
-        <span>Nome da empresa *</span>
-        <input data-field="company" ${isCompany ? 'required' : ''} value="${escapeAttr(guest?.company || '')}" placeholder="Nome da empresa" autocomplete="off">
+        <span>${t('Nome da empresa *')}</span>
+        <input data-field="company" ${isCompany ? 'required' : ''} value="${escapeAttr(guest?.company || '')}" placeholder="${t('Nome da empresa')}" autocomplete="off">
       </label>
       <label>
-        <span>NIF da empresa *</span>
-        <input data-field="company_nif" inputmode="numeric" maxlength="20" ${isCompany ? 'required' : ''} value="${escapeAttr(guest?.company_nif || '')}" placeholder="NIF da empresa" autocomplete="off">
+        <span>${t('NIF da empresa *')}</span>
+        <input data-field="company_nif" inputmode="numeric" maxlength="20" ${isCompany ? 'required' : ''} value="${escapeAttr(guest?.company_nif || '')}" placeholder="${t('NIF da empresa')}" autocomplete="off">
       </label>
     </div>
   `;
@@ -213,9 +215,11 @@ function mediaThumb(value, width) {
 
 function collectGuest(card) {
   const get = field => card.querySelector(`[data-field="${field}"]`)?.value.trim() || '';
+  // A equipa e a base de dados recebem sempre o nome do país em português.
+  const country = field => AppModules.countries.normalize(get(field));
   const name = get('name');
   const parts = name.split(/\s+/).filter(Boolean);
-  const nationality = get('nationality');
+  const nationality = country('nationality');
   const isCompany = Boolean(card.querySelector('[data-field="is_company"]')?.checked);
   return {
     name,
@@ -228,8 +232,8 @@ function collectGuest(card) {
     country: nationality,
     document_type: get('document_type'),
     document_number: get('document_number'),
-    document_issuer_country: get('document_issuer_country'),
-    residence_country: get('residence_country'),
+    document_issuer_country: country('document_issuer_country'),
+    residence_country: country('residence_country'),
     is_company: isCompany,
     nif: isCompany ? '' : get('nif'),
     company: isCompany ? get('company') : '',
@@ -271,20 +275,20 @@ function setupCountryInput(input) {
     matches = AppModules.countries.search(query, 12);
     active = -1;
     input.removeAttribute('aria-activedescendant');
-    dropdown.innerHTML = matches.length ? matches.map((c, i) => `<div class="country-dropdown-item" role="option" aria-selected="false" id="${dropdown.id}-${i}" data-country-code="${c.code}">${flagHtml(c.code)}<span>${escapeAttr(c.pt)}${c.en !== c.pt ? ` <small class="country-alt-name">${escapeAttr(c.en)}</small>` : ''}</span></div>`).join('') : '<div class="pc-country-empty">Nenhum país encontrado.</div>';
+    dropdown.innerHTML = matches.length ? matches.map((c, i) => `<div class="country-dropdown-item" role="option" aria-selected="false" id="${dropdown.id}-${i}" data-country-code="${c.code}">${flagHtml(c.code)}<span>${escapeAttr(countryLabel(c))}${window.GuestI18n.lang === 'pt' && c.en !== c.pt ? ` <small class="country-alt-name">${escapeAttr(c.en)}</small>` : ''}</span></div>`).join('') : `<div class="pc-country-empty">${t('Nenhum país encontrado.')}</div>`;
     dropdown.style.display = 'block';
     input.setAttribute('aria-expanded', 'true');
   };
   const commit = country => {
     if (!country) return;
-    input.value = country.pt;
+    input.value = countryLabel(country);
     input.dataset.countryCode = country.code;
     close();
     input.dispatchEvent(new Event('change', { bubbles: true }));
     validateField(input);
   };
   const initial = resolveCountry(input.value);
-  if (initial) { input.value = initial.pt; input.dataset.countryCode = initial.code; }
+  if (initial) { input.value = countryLabel(initial); input.dataset.countryCode = initial.code; }
   input.addEventListener('focus', () => open(true));
   input.addEventListener('input', () => {
     delete input.dataset.countryCode;
@@ -318,7 +322,7 @@ function setupCountryInput(input) {
   });
   input.addEventListener('blur', () => {
     const country = resolveCountry(input.value);
-    if (country) { input.value = country.pt; input.dataset.countryCode = country.code; }
+    if (country) { input.value = countryLabel(country); input.dataset.countryCode = country.code; }
     setTimeout(close, 120);
     if (input.dataset.field === 'nationality') updateForeignRequired(input.closest('.guest-card'));
     validateField(input);
@@ -337,17 +341,17 @@ function fieldMessage(input) {
   const label = input.closest('label');
   if (input.disabled || (label?.hidden && input.id !== 'pc-arrival-time') || label?.closest('[data-nif-field][hidden]')) return '';
   const value = input.value.trim();
-  if (input.type === 'checkbox') return input.required && !input.checked ? 'Confirme o tratamento dos dados para continuar.' : '';
-  if (!value) return input.required ? 'Preencha este campo.' : '';
-  if (input.classList.contains('pc-country-input') && !resolveCountry(value)) return 'Escolha um país da lista.';
-  if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Introduza um email válido, por exemplo nome@dominio.pt.';
+  if (input.type === 'checkbox') return input.required && !input.checked ? t('Confirme o tratamento dos dados para continuar.') : '';
+  if (!value) return input.required ? t('Preencha este campo.') : '';
+  if (input.classList.contains('pc-country-input') && !resolveCountry(value)) return t('Escolha um país da lista.');
+  if (input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return t('Introduza um email válido, por exemplo nome@dominio.pt.');
   if (input.dataset.field === 'birth_date') {
     const iso = isoDate(value);
     const date = new Date(iso + 'T12:00:00');
     const today = new Date();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== iso || date > today) return 'Introduza uma data de nascimento válida, no formato dd-mm-aaaa.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== iso || date > today) return t('Introduza uma data de nascimento válida, no formato dd-mm-aaaa.');
   }
-  if (input.id === 'pc-arrival-time' && parseTime(value) === null) return 'Introduza uma hora entre 00:00 e 23:59.';
+  if (input.id === 'pc-arrival-time' && parseTime(value) === null) return t('Introduza uma hora entre 00:00 e 23:59.');
   return '';
 }
 function clearFieldError(input) {
@@ -381,9 +385,9 @@ function updateGuestStatus(card) {
   if (!card) return;
   const complete = Array.from(card.querySelectorAll('input, select')).every(input => !fieldMessage(input));
   const status = card.querySelector('.pc-guest-status');
-  status.textContent = complete ? 'Completo' : 'Por preencher';
+  status.textContent = complete ? t('Completo') : t('Por preencher');
   status.classList.toggle('is-complete', complete);
-  card.querySelector('.pc-guest-name').textContent = card.querySelector('[data-field="name"]').value.trim() || `Hóspede ${Number(card.dataset.guest) + 1}`;
+  card.querySelector('.pc-guest-name').textContent = card.querySelector('[data-field="name"]').value.trim() || t`Hóspede ${Number(card.dataset.guest) + 1}`;
 }
 function stepForCard(card) { return Number(card.dataset.guest) === 0 ? 0 : 1; }
 function showStep(index, focus = true) {
@@ -396,7 +400,7 @@ function showStep(index, focus = true) {
   $('pc-back').hidden = index === 0;
   $('pc-next').hidden = final;
   $('pc-submit').hidden = !final;
-  $('pc-stay').textContent = `Etapa ${index + 1} de ${steps.length}`;
+  $('pc-stay').textContent = t`Etapa ${index + 1} de ${steps.length}`;
   $('pc-step-title').textContent = steps[index];
   const residence = allCards()[0]?.querySelector('[data-field="residence_country"]');
   allCards().forEach(card => {
@@ -427,10 +431,10 @@ function focusInvalid(input) {
 // assinalados.», como se estivesse cortada).
 function invalidMessage(input) {
   const card = input.closest('.guest-card');
-  if (card) return `Hóspede ${Number(card.dataset.guest) + 1}: reveja os campos assinalados.`;
-  if (input.id === 'pc-arrival-time') return 'Indique a hora prevista de chegada.';
-  if (input.id === 'pc-rgpd') return 'Para enviar, aceite o tratamento dos dados.';
-  return 'Reveja os campos assinalados.';
+  if (card) return t`Hóspede ${Number(card.dataset.guest) + 1}: reveja os campos assinalados.`;
+  if (input.id === 'pc-arrival-time') return t('Indique a hora prevista de chegada.');
+  if (input.id === 'pc-rgpd') return t('Para enviar, aceite o tratamento dos dados.');
+  return t('Reveja os campos assinalados.');
 }
 function validateInputs(inputs) {
   const invalid = inputs.filter(input => !validateField(input));
@@ -459,9 +463,9 @@ function setupGuestCard(card) {
   });
   const copyCountry = (field, source) => {
     const country = resolveCountry(source.value);
-    if (!country) { displayFieldError(source, 'Escolha primeiro um país para o poder copiar.'); focusInvalid(source); return; }
+    if (!country) { displayFieldError(source, t('Escolha primeiro um país para o poder copiar.')); focusInvalid(source); return; }
     const target = card.querySelector(`[data-field="${field}"]`);
-    target.value = country.pt;
+    target.value = countryLabel(country);
     target.dataset.countryCode = country.code;
     target.dispatchEvent(new Event('change', { bubbles: true }));
   };
@@ -514,7 +518,7 @@ function renderTimePresets(checkInTime) {
     });
   });
   $('pc-custom-time').hidden = !($('pc-arrival-time').value && !times.map(formatMinutes).includes($('pc-arrival-time').value));
-  $('pc-official-time').textContent = `Check-in a partir das ${formatMinutes(start)}. Indique a hora prevista de chegada.`;
+  $('pc-official-time').textContent = t`Check-in a partir das ${formatMinutes(start)}. Indique a hora prevista de chegada.`;
   syncTimePresetState();
 }
 
@@ -525,7 +529,7 @@ function updateTimeHint() {
   const official = parseTime(checkin);
   const early = chosen !== null && official !== null && chosen < official;
   hint.hidden = !early;
-  hint.textContent = early ? `O check-in começa às ${checkin}. Uma chegada antecipada precisa de confirmação pelo alojamento.` : '';
+  hint.textContent = early ? t`O check-in começa às ${checkin}. Uma chegada antecipada precisa de confirmação pelo alojamento.` : '';
 }
 
 function setupBirthInput(input) {
@@ -533,7 +537,7 @@ function setupBirthInput(input) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'pc-text-button';
-  button.textContent = 'Escolher no calendário';
+  button.textContent = t('Escolher no calendário');
   button.addEventListener('click', open);
   input.closest('label').append(button);
 }
@@ -571,15 +575,15 @@ function setupArrivalTime() {
 function render(data) {
   reservationData = data;
   const r = data.reservation;
-  $('pc-stay').textContent = `${r.accommodation_name} · ${fmtDate(r.check_in)} a ${fmtDate(r.check_out)}`;
+  $('pc-stay').textContent = t`${r.accommodation_name} · ${fmtDate(r.check_in)} a ${fmtDate(r.check_out)}`;
   $('pc-accommodation').textContent = r.accommodation_name;
   // Marca do alojamento no topo (nunca a da plataforma).
   const brand = r.brand_name || r.accommodation_name || '';
   if ($('pn-brand')) { $('pn-brand').textContent = brand; $('pn-mark').textContent = brand.trim().charAt(0).toUpperCase(); }
-  if (brand) document.title = `Pré-check-in — ${brand}`;
+  if (brand) document.title = t`Pré-check-in — ${brand}`;
   $('pc-checkin').textContent = fmtDate(r.check_in);
   $('pc-checkout').textContent = fmtDate(r.check_out);
-  $('pc-guest-count').textContent = `${r.num_guests} hóspede${Number(r.num_guests) !== 1 ? 's' : ''}`;
+  $('pc-guest-count').textContent = plural(r.num_guests, 'hóspede', 'hóspedes');
   const image = r.cover?.variants?.landscape || r.cover_image || r.images?.[0] || '';
   if (safeMediaUrl(image)) {
     $('pc-summary-photo').style.backgroundImage = `url(${JSON.stringify(mediaThumb(image, 1024))})`;
@@ -588,7 +592,7 @@ function render(data) {
   $('pc-summary-photo').hidden = !safeMediaUrl(image);
   $('pc-summary').classList.toggle('pc-no-photo', !safeMediaUrl(image));
   if (data.privacy_text) {
-    $('pc-privacy').querySelector('summary').textContent = 'Política de privacidade do alojamento';
+    $('pc-privacy').querySelector('summary').textContent = t('Política de privacidade do alojamento');
     $('pc-privacy-text').textContent = new DOMParser().parseFromString(data.privacy_text, 'text/html').body.textContent;
   }
   $('pc-arrival-time').value = normalizeTimeInput(r.arrival_time || '');
@@ -605,7 +609,7 @@ function render(data) {
     setupCompanyToggle(card);
     updateGuestStatus(card);
   });
-  steps = allCards().length > 1 ? ['Hóspede principal', 'Restantes hóspedes', 'Chegada e confirmação'] : ['Hóspede principal', 'Chegada e confirmação'];
+  steps = allCards().length > 1 ? [t('Hóspede principal'), t('Restantes hóspedes'), t('Chegada e confirmação')] : [t('Hóspede principal'), t('Chegada e confirmação')];
   $('pc-progress').innerHTML = steps.map((title, i) => `<button type="button" data-step="${i}"><span>${i + 1}</span>${title}</button>`).join('');
   $('pc-progress').querySelectorAll('button').forEach((button, i) => button.addEventListener('click', () => showStep(i)));
   $('pc-next').disabled = false;
@@ -621,16 +625,17 @@ function showSubmittedState(submittedAt) {
   if (!submittedAt) { note.hidden = true; return; }
   const until = reservationData?.reservation?.editable_until;
   note.hidden = false;
-  note.textContent = `Já enviou o pré-check-in a ${fmtDate(String(submittedAt).slice(0, 10))}. `
-    + `Pode corrigir os dados${until ? ` até ${fmtDate(until)}` : ''}: altere o que precisar e carregue em "Guardar alterações".`;
-  $('pc-submit').textContent = 'Guardar alterações';
+  const sent = t`Já enviou o pré-check-in a ${fmtDate(String(submittedAt).slice(0, 10))}.`;
+  note.textContent = `${sent} ${until ? t`Pode corrigir os dados até ${fmtDate(until)}: altere o que precisar e carregue em "Guardar alterações".`
+    : t('Pode corrigir os dados: altere o que precisar e carregue em "Guardar alterações".')}`;
+  $('pc-submit').textContent = t('Guardar alterações');
 }
 
 // Link fechado (prazo, reserva cancelada, link inválido): mostra só a
 // mensagem, sem resumo vazio nem formulário.
 function contactText(contact) {
   const parts = [contact?.email, contact?.phone].filter(Boolean);
-  return parts.length ? ` Contacto do alojamento: ${parts.join(' · ')}.` : '';
+  return parts.length ? ` ${t`Contacto do alojamento: ${parts.join(' · ')}.`}` : '';
 }
 
 function showClosed(message, contact) {
@@ -646,9 +651,43 @@ function showError(message) {
   box.style.display = '';
 }
 
+// Mudar de língua: volta a desenhar o formulário e repõe o que foi escrito,
+// as fichas abertas e o passo. Os erros do cliente são avaliados de novo.
+function relabel() {
+  if (!reservationData) { if (!$('pc-closed').hidden) load(); return; }
+  const inputs = () => Array.from(document.querySelectorAll('.guest-card [data-field]')).concat($('pc-arrival-time'));
+  const saved = inputs().map(input => ({ value: input.value, checked: input.checked, invalid: input.getAttribute('aria-invalid') === 'true' }));
+  const open = allCards().map(card => card.open);
+  const customTime = $('pc-custom-time').hidden;
+  const step = currentStep;
+  const consentError = $('pc-rgpd').getAttribute('aria-invalid') === 'true';
+  $('pc-error').style.display = 'none';
+  render(reservationData);
+  inputs().forEach((input, i) => {
+    if (input.type === 'checkbox') input.checked = saved[i].checked;
+    else input.value = saved[i].value;
+    if (input.classList.contains('pc-country-input')) AppModules.countries.relabel(input);
+  });
+  allCards().forEach((card, i) => {
+    card.querySelector('[data-field="is_company"]')?.dispatchEvent(new Event('change', { bubbles: true }));
+    updateForeignRequired(card);
+    updateGuestStatus(card);
+    card.open = open[i];
+  });
+  inputs().forEach((input, i) => { if (saved[i].invalid) validateField(input); else clearFieldError(input); });
+  if (consentError) validateField($('pc-rgpd'));
+  syncTimePresetState();
+  updateTimeHint();
+  $('pc-custom-time').hidden = customTime;
+  showStep(step, false);
+}
+document.addEventListener('guest-language', relabel);
+window.GuestI18n.save(`/api/public/pre-checkin/${encodeURIComponent(token)}/language`);
+
 async function load() {
   try {
     const payload = await api(`/api/public/pre-checkin/${token}`);
+    window.GuestI18n.adopt(payload.data.reservation.language);
     render(payload.data);
   } catch (err) {
     showClosed(err.message, err.contact);
@@ -666,7 +705,8 @@ $('precheckin-form').addEventListener('submit', async event => {
   const btn = $('pc-submit');
   btn.disabled = true;
   $('pc-back').disabled = true;
-  btn.textContent = 'A enviar...';
+  btn.textContent = t('A enviar...');
+  window.GuestI18n.lock(true);
   try {
     const cards = Array.from(document.querySelectorAll('[data-guest]'));
     const guests = cards.map(collectGuest);
@@ -685,10 +725,12 @@ $('precheckin-form').addEventListener('submit', async event => {
       returnPath: location.pathname,
       paymentPath: reservationData.reservation.payment_path,
       reservationPath: reservationData.reservation.reservation_path,
+      dueAmount: Number(reservationData.reservation.due_now) || 0,
       dueNow: Number(reservationData.reservation.due_now) > 0 ? window.ReservationMoney.format(reservationData.reservation.due_now) : '',
     });
   } catch (err) {
     btn.disabled = false;
+    window.GuestI18n.lock(false);
     $('pc-back').disabled = false;
     showError(err.message);
     const invalid = (err.fieldErrors || []).map(item => {
@@ -697,7 +739,7 @@ $('precheckin-form').addEventListener('submit', async event => {
       return input;
     }).filter(Boolean);
     if (invalid.length) focusInvalid(invalid[0]);
-    btn.textContent = reservationData.reservation.precheckin_submitted_at ? 'Guardar alterações' : 'Enviar pré-check-in';
+    btn.textContent = reservationData.reservation.precheckin_submitted_at ? t('Guardar alterações') : t('Enviar pré-check-in');
   }
 });
 

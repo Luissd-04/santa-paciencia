@@ -82,7 +82,8 @@ function renderViewPrefs() {
   const esc = AppModules.core.escapeHtml;
   const prefs = viewPrefsNow();
   const head = `<div class="vistas-row vistas-head" role="row"><span role="columnheader">Ecrã</span>${VP_DEVICES.map(([, label]) => `<span role="columnheader">${label}</span>`).join('')}</div>`;
-  const rows = VP_SCREENS.map(screen => {
+  const manage = AppModules.core.canManage();
+  const rows = VP_SCREENS.filter(screen => manage || screen.id !== 'relatorios').map(screen => {
     const cells = VP_DEVICES.map(([device, label]) => {
       const options = screen[device] || screen.both;
       const value = prefs[screen.id]?.[device] ?? screen.fallback();

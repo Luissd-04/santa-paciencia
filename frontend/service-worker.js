@@ -2,12 +2,14 @@
    Santa Paciência — Service Worker
    Estratégia: Network-first para API e assets locais (HTML/CSS/JS
                ficam sempre frescos após deploy; cache é só fallback
-               offline). Cache-first apenas para CDNs (fontes, libs).
+               offline). Cache-first só para as bibliotecas e letras com
+               versão no nome (js/vendor, css/vendor), que nunca mudam.
 ═══════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'sp-v42';
-const CACHE_VERSION = 124;
+const CACHE_NAME = 'sp-v44';
+const CACHE_VERSION = 129;
 const CACHE_PREFIX = 'sp-';
+const VERSIONED_ASSET = /^\/(?:js|css)\/vendor\/.*\d+\.\d+/;
 
 /* Núcleo da aplicação e páginas públicas: pré-cacheado na instalação */
 const STATIC_ASSETS = [
@@ -40,6 +42,8 @@ const STATIC_ASSETS = [
   '/css/mobile/alojamentos-eventos.css',
   '/css/mobile/paisagem.css',
   '/css/mobile/ajustes.css',
+  '/js/domain/i18n-en.js',
+  '/js/domain/i18n.js',
   '/js/public-reservation.js',
   '/js/public-flow.js',
   '/js/public-success.js',
@@ -56,7 +60,14 @@ const STATIC_ASSETS = [
   '/css/views/despesas.css',
   '/css/views/operations.css',
   '/css/views/calendar.css',
-  '/css/vendor/flag-icons.min.css',
+  '/css/vendor/flag-icons-7.5.0/flag-icons.min.css',
+  '/css/vendor/fontes/inter-6.0.0.css',
+  '/css/vendor/fontes/playfair-display-6.0.0.css',
+  '/css/vendor/fontes/dm-sans-6.0.0.css',
+  '/css/vendor/fontes/ficheiros/inter-latin-wght-normal-6.0.0.woff2',
+  '/css/vendor/fontes/ficheiros/playfair-display-latin-wght-normal-6.0.0.woff2',
+  '/css/vendor/fontes/ficheiros/dm-sans-latin-wght-normal-6.0.0.woff2',
+  '/js/vendor/lucide-1.17.0.min.js',
   '/css/public-reservation.css',
   '/css/public-novo.css',
   '/css/reservation-status.css',
@@ -159,6 +170,9 @@ const FEATURE_ASSETS = [
   '/js/features/hospedes/detalhe.js',
   '/js/features/hospedes/ficha-v2.js',
   '/js/features/hospedes/exportacao.js',
+  '/js/features/siba/pagina.js',
+  '/js/features/siba/boletim.js',
+  '/js/features/siba/configuracao.js',
   '/js/alojamentos.js',
   '/js/features/alojamentos/galeria.js',
   '/js/features/alojamentos/recortes.js',
@@ -169,6 +183,7 @@ const FEATURE_ASSETS = [
   '/js/features/alojamentos/cartoes-v2.js',
   '/js/features/alojamentos/config-v2.js',
   '/js/features/alojamentos/prontidao-emails.js',
+  '/js/features/alojamentos/calendarios-ligados.js',
   '/js/despesas.js',
   '/js/features/despesas/resumo-v2.js',
   '/js/relatorios.js',
@@ -213,6 +228,7 @@ const VIEW_ASSETS = [
   '/views/alojamento-detalhe.html',
   '/views/hospedes.html',
   '/views/hospede-detalhe.html',
+  '/views/siba.html',
   '/views/invoice.html',
   '/views/despesas.html',
   '/views/relatorios.html',
@@ -269,14 +285,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* CDN (fontes, lucide, chart.js, etc.) → Cache-first */
-  if (
-    url.hostname.includes('fonts.googleapis.com') ||
-    url.hostname.includes('fonts.gstatic.com') ||
-    url.hostname.includes('unpkg.com') ||
-    url.hostname.includes('cdn.jsdelivr.net') ||
-    url.hostname.includes('cdnjs.cloudflare.com')
-  ) {
+  /* Bibliotecas e letras com versão no nome → Cache-first */
+  if (url.origin === self.location.origin && VERSIONED_ASSET.test(url.pathname)) {
     event.respondWith(cacheFirst(request));
     return;
   }

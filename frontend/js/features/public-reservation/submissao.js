@@ -5,6 +5,7 @@ AppModules.define('booking', {
   prevStep: { get: () => prevStep },
   renderStep: { get: () => renderStep },
 });
+const { t } = window.GuestI18n;
 
 function renderStep(focus = false) {
   document.querySelectorAll('.form-step').forEach(step => step.classList.toggle('active', Number(step.dataset.step) === AppModules.booking.state.step));
@@ -15,7 +16,7 @@ function renderStep(focus = false) {
   document.body.dataset.bookingStep = String(AppModules.booking.state.step);
   AppModules.booking.$('prev-btn').style.display = AppModules.booking.state.step > 1 ? '' : 'none';
   AppModules.booking.$('next-btn').textContent = AppModules.booking.state.step === 3
-    ? (AppModules.booking.state.onlinePayment ? 'Reservar e continuar para pagamento' : 'Enviar pedido') : 'Seguinte';
+    ? (AppModules.booking.state.onlinePayment ? t('Reservar e continuar para pagamento') : t('Enviar pedido')) : t('Seguinte');
   if (AppModules.booking.state.step === 3) AppModules.booking.renderTurnstile();
   AppModules.booking.novo?.afterStep();
   if (focus) AppModules.publicFlow.focusStep(document.querySelector('.form-step.active h2'));
@@ -41,10 +42,10 @@ function prevStep() {
 function validateStep() {
   AppModules.booking.clearStepError();
   if (AppModules.booking.state.step === 1) {
-    if (!AppModules.booking.iso(AppModules.booking.$('pb-checkin').value) || !AppModules.booking.iso(AppModules.booking.$('pb-checkout').value) || AppModules.booking.nights() <= 0) { AppModules.booking.showStepError('Escolha datas válidas.'); return false; }
+    if (!AppModules.booking.iso(AppModules.booking.$('pb-checkin').value) || !AppModules.booking.iso(AppModules.booking.$('pb-checkout').value) || AppModules.booking.nights() <= 0) { AppModules.booking.showStepError(t('Escolha datas válidas.')); return false; }
     const _minN = Number(AppModules.booking.selectedUnit()?.min_nights || AppModules.booking.state.property?.min_nights || 1);
-    if (AppModules.booking.nights() < _minN) { AppModules.booking.showStepError(`A estadia mínima é de ${_minN} noite${_minN !== 1 ? 's' : ''}.`); return false; }
-    if (!AppModules.booking.state.selectedUnitId) { AppModules.booking.showStepError('Escolha um alojamento disponível.'); return false; }
+    if (AppModules.booking.nights() < _minN) { AppModules.booking.showStepError(t`A estadia mínima é de ${window.GuestI18n.plural(_minN, 'noite', 'noites')}.`); return false; }
+    if (!AppModules.booking.state.selectedUnitId) { AppModules.booking.showStepError(t('Escolha um alojamento disponível.')); return false; }
   }
   if (AppModules.booking.state.step === 2) {
     const name = AppModules.booking.$('pb-name').value.trim();
@@ -52,12 +53,12 @@ function validateStep() {
     const phone = AppModules.booking.$('pb-phone').value.trim();
     const country = AppModules.booking.$('pb-country').value.trim();
 
-    const missing = [['pb-name', name, 'Indique o seu nome.'], ['pb-email', email, 'Indique o seu email.'],
-      ['pb-phone', phone, 'Indique o seu telefone.'], ['pb-country', country, 'Indique a sua nacionalidade.']]
+    const missing = [['pb-name', name, t('Indique o seu nome.')], ['pb-email', email, t('Indique o seu email.')],
+      ['pb-phone', phone, t('Indique o seu telefone.')], ['pb-country', country, t('Indique a sua nacionalidade.')]]
       .find(([, value]) => !value);
     if (missing) { AppModules.booking.showFieldError(AppModules.booking.$(missing[0]), missing[2]); return false; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      AppModules.booking.showFieldError(AppModules.booking.$('pb-email'), 'Email inválido.');
+      AppModules.booking.showFieldError(AppModules.booking.$('pb-email'), t('Email inválido.'));
       return false;
     }
 
@@ -69,12 +70,12 @@ function validateStep() {
       const emailInput = section.querySelector('[data-field="email"]');
       const guestEmail = emailInput?.value.trim() || '';
       if (emailInput && guestEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail)) {
-        AppModules.booking.showFieldError(emailInput, `Email inválido para o hóspede ${idx}.`);
+        AppModules.booking.showFieldError(emailInput, t`Email inválido para o hóspede ${idx}.`);
         return false;
       }
     }
   }
-  if (AppModules.booking.state.step === 3 && !AppModules.booking.$('pb-rgpd').checked) { AppModules.booking.showFieldError(AppModules.booking.$('pb-rgpd'), 'Aceite a política de privacidade para continuar.'); return false; }
+  if (AppModules.booking.state.step === 3 && !AppModules.booking.$('pb-rgpd').checked) { AppModules.booking.showFieldError(AppModules.booking.$('pb-rgpd'), t('Aceite a política de privacidade para continuar.')); return false; }
   return true;
 }
 
@@ -86,6 +87,7 @@ function collectPayload() {
 
   const payload = {
     accommodation_id: accommodationId,
+    language: window.GuestI18n.choice || undefined,
     check_in: AppModules.booking.iso(AppModules.booking.$('pb-checkin').value),
     check_out: AppModules.booking.iso(AppModules.booking.$('pb-checkout').value),
     num_guests: AppModules.booking.totalGuests(),
@@ -133,12 +135,13 @@ function collectPayload() {
 async function submitReservation() {
   const btn = AppModules.booking.$('next-btn');
   if (AppModules.booking.state.captcha?.site_key && !AppModules.booking._turnstileToken) {
-    AppModules.booking.showStepError('Por favor confirme que não é um robô (CAPTCHA).');
+    AppModules.booking.showStepError(t('Por favor confirme que não é um robô (CAPTCHA).'));
     return;
   }
   try {
     const payload = collectPayload();
-    AppUI.setButtonLoading(btn, true, 'A processar...');
+    AppUI.setButtonLoading(btn, true, t('A processar...'));
+    window.GuestI18n.lock(true);
     AppModules.booking.$('prev-btn').disabled = true;
 
     const result = await AppModules.booking.api(`/api/public/booking/${AppModules.booking.state.slug}/reservations`, {
@@ -153,8 +156,9 @@ async function submitReservation() {
         token: result.data.public_token,
         reference: result.data.id,
         brand: AppModules.booking.state.property?.name || '',
-        total: AppModules.booking.fmtCurrency(result.data.total_amount),
+        total: result.data.total_amount,
       });
+      window.GuestI18n.lock(false);
       return;
     }
     // O hóspede segue para a página do pedido: é lá que o acompanha e, depois
@@ -167,11 +171,13 @@ async function submitReservation() {
       reference: result.data.id,
       brand: AppModules.booking.state.property?.name || '',
       total: AppModules.booking.fmtCurrency(result.data.total_amount),
+      totalAmount: result.data.total_amount,
     });
   } catch (err) {
-    AppModules.booking.showStepError('Erro ao enviar pedido: ' + err.message);
+    AppModules.booking.showStepError(t`Erro ao enviar pedido: ${err.message}`);
     AppUI.setButtonLoading(btn, false);
     AppModules.booking.$('prev-btn').disabled = false;
+    window.GuestI18n.lock(false);
     AppModules.booking.resetTurnstile();
   }
 }

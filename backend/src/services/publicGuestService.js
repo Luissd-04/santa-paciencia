@@ -53,6 +53,7 @@ function savePrecheckin(reservation, guest, extraGuests, arrivalTime) {
       WHERE id = ? AND organization_id = ?`)
       .run(isolated.id, JSON.stringify({ name: guest.name, email: guest.email, phone: isolated.phone }),
         JSON.stringify(extraGuests), arrivalTime, reservation.id, reservation.organization_id);
+    require('./guestLanguage').refineGuess(db, reservation.organization_id, isolated.id);
     return isolated;
   })();
 }

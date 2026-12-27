@@ -78,11 +78,17 @@ const MESSAGES = {
   }),
 };
 
-// Sai pela primeira organização do utilizador com o Gmail ligado.
+// Sai pelo Gmail de uma organização onde o utilizador tem o seu papel mais
+// alto. Nunca por outra: quem gere essa caixa leria o link e ficaria com um
+// acesso maior do que o que lá tem (ex.: um proprietário que é funcionário
+// noutra casa).
+const RANK = "CASE m.role WHEN 'owner' THEN 3 WHEN 'manager' THEN 2 ELSE 1 END";
 async function sendPasswordReset(user, { to, url }) {
   const sender = db.prepare(`SELECT m.organization_id FROM memberships m
     JOIN google_email_connections c ON c.organization_id = m.organization_id
-    WHERE m.user_id = ? AND m.active = 1 ORDER BY m.created_at LIMIT 1`).get(user.id);
+    WHERE m.user_id = :user AND m.active = 1 AND ${RANK} = (
+      SELECT MAX(${RANK}) FROM memberships m WHERE m.user_id = :user AND m.active = 1)
+    ORDER BY m.created_at LIMIT 1`).get({ user: user.id });
   if (!sender) throw new Error('Sem remetente de email configurado para recuperação de conta.');
   return send(sender.organization_id, to, MESSAGES.passwordReset({ name: user.name, url }));
 }

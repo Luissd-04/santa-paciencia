@@ -3,7 +3,7 @@
                telemóvel é a página inicial das Definições e cada secção abre
                no ecrã inteiro, com «Definições» para voltar (app.js). -->
           <nav class="settings-nav" aria-label="Secções das definições">
-            <div class="settings-nav-group">
+            <div class="settings-nav-group" data-manager-only="true">
               <span class="settings-nav-title">Reservas</span>
               <button type="button" class="settings-tab" data-settings-tab="payments" data-on-click="payment-policy-open">
                 <i data-lucide="credit-card"></i>
@@ -25,20 +25,25 @@
               <span class="settings-nav-title">Ligações</span>
               <button type="button" class="settings-tab" data-settings-tab="gcal" data-on-click="index-switch-settings-tab-9fb9b21">
                 <i data-lucide="blocks"></i>
-                <span class="settings-tab-text"><strong>Google</strong><small>Gmail, Calendar e Tasks</small></span>
+                <span class="settings-tab-text"><strong>Google</strong><small><span data-manager-only="true">Gmail, Calendar e Tasks</span><span data-staff-only="true">Calendar</span></small></span>
                 <i data-lucide="chevron-right" class="settings-tab-chevron"></i>
               </button>
             </div>
             <div class="settings-nav-group">
               <span class="settings-nav-title">Gestão</span>
-              <button type="button" class="settings-tab" data-settings-tab="fornecedores" data-on-click="index-switch-settings-tab-a97cb74">
+              <button type="button" class="settings-tab" data-settings-tab="siba" data-owner-only="true" data-on-click="settings-open-siba">
+                <i data-lucide="landmark"></i>
+                <span class="settings-tab-text"><strong>SIBA</strong><small>Boletins dos hóspedes estrangeiros</small></span>
+                <i data-lucide="chevron-right" class="settings-tab-chevron"></i>
+              </button>
+              <button type="button" class="settings-tab" data-manager-only="true" data-settings-tab="fornecedores" data-on-click="index-switch-settings-tab-a97cb74">
                 <i data-lucide="truck"></i>
                 <span class="settings-tab-text"><strong>Fornecedores</strong><small>Lista usada nas despesas</small></span>
                 <i data-lucide="chevron-right" class="settings-tab-chevron"></i>
               </button>
               <button type="button" class="settings-tab" data-settings-tab="database" data-on-click="index-switch-settings-tab-7a90904">
                 <i data-lucide="database"></i>
-                <span class="settings-tab-text"><strong>Exportar e importar</strong><small>Listas em Excel e PDF</small></span>
+                <span class="settings-tab-text"><strong><span data-manager-only="true">Exportar e importar</span><span data-staff-only="true">Exportar</span></strong><small>Listas em Excel e PDF</small></span>
                 <i data-lucide="chevron-right" class="settings-tab-chevron"></i>
               </button>
             </div>
@@ -48,23 +53,26 @@
           </button>
 
           <div class="settings-panel" id="settings-payments"><div id="pp-content"></div></div>
+          <div class="settings-panel" id="settings-siba"><div id="siba-config" class="siba-config"></div></div>
           <div class="settings-panel active" id="settings-gcal">
 
-            <!-- Gmail para envio de emails -->
-            <div class="card settings-integration-card" style="margin-bottom:16px;">
+            <!-- Gmail para envio de emails: o gestor vê o estado; ligar é do proprietário -->
+            <div class="card settings-integration-card" data-manager-only="true" style="margin-bottom:16px;">
               <div class="settings-integration-icon">
                 <i data-lucide="mail"></i>
               </div>
               <div class="settings-integration-info">
                 <h3>Email — Gmail</h3>
-                <p>Ligue uma conta Gmail para enviar emails de confirmação, cancelamento e pagamento directamente a partir dessa conta. Independente do Google Calendar.</p>
+                <p data-owner-only="true">Ligue uma conta Gmail para enviar emails de confirmação, cancelamento e pagamento directamente a partir dessa conta. Independente do Google Calendar.</p>
+                <p data-manager-note="true">Os emails de confirmação, cancelamento e pagamento são enviados a partir desta conta. Independente do Google Calendar.</p>
                 <span id="gmail-badge" class="gcal-status" style="margin-top:6px;display:inline-flex;"><span class="dot dot-red"></span> Desligado</span>
               </div>
               <div class="settings-integration-actions">
-                <button id="gmail-connect-btn" class="btn btn-ghost btn-sm" data-on-click="index-connect-gmail-726ad90">
+                <p class="settings-owner-note" data-manager-note="true">Só o proprietário pode ligar ou desligar o Gmail.</p>
+                <button id="gmail-connect-btn" data-owner-only="true" class="btn btn-ghost btn-sm" data-on-click="index-connect-gmail-726ad90">
                   <i data-lucide="link"></i> Ligar Gmail
                 </button>
-                <button id="gmail-disconnect-btn" class="btn btn-ghost btn-sm" style="display:none;" data-on-click="index-disconnect-gmail-ed5ff65">
+                <button id="gmail-disconnect-btn" data-owner-only="true" class="btn btn-ghost btn-sm" style="display:none;" data-on-click="index-disconnect-gmail-ed5ff65">
                   <i data-lucide="unlink"></i> Desligar
                 </button>
                 <button id="gmail-test-btn" class="btn btn-ghost btn-sm" style="display:none;" data-on-click="index-test-gmail-ec29746">
@@ -99,7 +107,7 @@
             </div>
 
             <!-- Google Tasks -->
-            <div class="card settings-integration-card" style="margin-bottom:16px;">
+            <div class="card settings-integration-card" data-manager-only="true" style="margin-bottom:16px;">
               <div class="settings-integration-icon">
                 <i data-lucide="check-square"></i>
               </div>
@@ -144,7 +152,7 @@
                   <span>Alterações pendentes</span>
                 </div>
               </div>
-              <div class="settings-sync-tasks-row" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div class="settings-sync-tasks-row" data-manager-only="true" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
                   <div style="font-weight:600;font-size:13px;">Sincronizar eventos com o Google Calendar</div>
                   <div style="font-size:12px;color:var(--cinza);margin-top:2px;">Envia automaticamente para o Google Calendar todos os eventos (check-ins, check-outs, limpezas, pequenos-almoços, compromissos, manutenção, agenda local e outros) assim que são criados ou editados. As reservas em si sincronizam sempre, independentemente desta opção.</div>
@@ -155,7 +163,7 @@
                   <span class="toggle-slider"></span>
                 </label>
               </div>
-              <div class="settings-sync-tasks-row" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div class="settings-sync-tasks-row" data-manager-only="true" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
                 <div>
                   <div style="font-weight:600;font-size:13px;">Sincronizar eventos com o Google Tasks</div>
                   <div style="font-size:12px;color:var(--cinza);margin-top:2px;">Sincroniza automaticamente os eventos com o Google Tasks nos dois sentidos. Podes ativar esta opção independentemente do Google Calendar.</div>
@@ -167,7 +175,7 @@
               </div>
 
               <!-- Google Tasks stats -->
-              <div id="gtasks-stats-row" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:none;">
+              <div id="gtasks-stats-row" data-manager-only="true" style="border-top:1px solid var(--borda);margin-top:16px;padding-top:16px;display:none;">
                 <div style="font-weight:600;font-size:13px;margin-bottom:8px;"><i data-lucide="check-square" style="width:14px;height:14px;vertical-align:-2px;"></i> Google Tasks</div>
                 <div style="display:flex;gap:24px;">
                   <div class="settings-stat">
@@ -185,14 +193,14 @@
 
           <div class="settings-panel" id="settings-database">
             <div class="settings-db-grid">
-              <div class="card settings-db-card">
+              <div class="card settings-db-card" data-manager-only="true">
                 <div class="card-header">
                   <span class="card-title"><i data-lucide="home"></i> Alojamentos</span>
                 </div>
                 <div class="settings-db-actions">
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-9be548a"><i data-lucide="table-2"></i> XLS</button>
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-692e885"><i data-lucide="file-text"></i> PDF</button>
-                  <label class="btn btn-ghost btn-sm settings-file-btn">
+                  <label class="btn btn-ghost btn-sm settings-file-btn" data-manager-only="true">
                     <i data-lucide="upload"></i> Importar XLS
                     <input type="file" accept=".xlsx,.xls" data-on-change="index-feature-action-3893769">
                   </label>
@@ -226,7 +234,7 @@
                 <div class="settings-db-actions">
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-283c8c8"><i data-lucide="table-2"></i> XLS</button>
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-3afa930"><i data-lucide="file-text"></i> PDF</button>
-                  <label class="btn btn-ghost btn-sm settings-file-btn">
+                  <label class="btn btn-ghost btn-sm settings-file-btn" data-manager-only="true">
                     <i data-lucide="upload"></i> Importar XLS
                     <input type="file" accept=".xlsx,.xls" data-on-change="index-feature-action-71a5955">
                   </label>
@@ -260,7 +268,7 @@
                 <div class="settings-db-actions">
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-2251788"><i data-lucide="table-2"></i> XLS</button>
                   <button class="btn btn-ghost btn-sm" data-on-click="index-feature-action-b14c826"><i data-lucide="file-text"></i> PDF</button>
-                  <label class="btn btn-ghost btn-sm settings-file-btn">
+                  <label class="btn btn-ghost btn-sm settings-file-btn" data-manager-only="true">
                     <i data-lucide="upload"></i> Importar XLS
                     <input type="file" accept=".xlsx,.xls" data-on-change="index-feature-action-de7d6f8">
                   </label>

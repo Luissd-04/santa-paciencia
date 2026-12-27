@@ -43,7 +43,7 @@ async function main() {
   const base = `http://127.0.0.1:${server.address().port}`;
 
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({
+  const context = await browser.newContext({ locale: 'pt-PT',
     viewport: { width: 1280, height: 900 },
     serviceWorkers: 'block',
   });

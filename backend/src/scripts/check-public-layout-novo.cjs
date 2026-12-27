@@ -47,7 +47,7 @@ async function main() {
   assert.equal((await fetch(`${planUrl}?check_in=${CHECK_IN}&total=abc`)).status, 400);
 
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: 'pt-PT', ...devices['iPhone 13'], serviceWorkers: 'block' });
   await context.route('https://**/*', route => route.abort());
   const page = await context.newPage();
   const errors = [];

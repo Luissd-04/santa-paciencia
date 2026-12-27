@@ -18,13 +18,13 @@ const { getDashboardStats, getReservationTaskStatus, setTaskStatus, getHistory, 
 
 async function getAvailability(req, res, next) {
   try {
-    const { check_in, check_out, exclude_id } = req.query;
+    const { check_in, check_out, exclude_id, channel } = req.query;
     const organizationId = req.user.organization_id;
     if (!check_in || !check_out) {
       return res.json({ success: true, data: { unavailable: [] } });
     }
 
-    const unavailable = unavailableUnits(organizationId, check_in, check_out, exclude_id);
+    const unavailable = unavailableUnits(organizationId, check_in, check_out, exclude_id, channel);
     res.json({ success: true, data: { unavailable } });
   } catch (err) {
     next(err);
@@ -34,7 +34,7 @@ async function getAvailability(req, res, next) {
 // GET /api/reservations
 async function getAll(req, res, next) {
   try {
-    const result = require('../services/listQueries').listReservations(req.user.organization_id, req.query);
+    const result = require('../services/listQueries').listReservations(req.user.organization_id, require('../middleware/staffResponse').listQuery(req));
     res.json({ success: true, ...result });
   } catch (error) { next(error); }
 }

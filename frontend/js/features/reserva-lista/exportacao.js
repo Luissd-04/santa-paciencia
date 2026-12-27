@@ -10,26 +10,33 @@ async function _getFilteredReservasForExport() {
   return (await AppModules.core.apiGetAllPages('/api/reservations', AppModules.reservas.getReservasQuery())).data;
 }
 
+// A gestão volta a importar o ficheiro: leva o valor guardado. A equipa só o lê.
+const exportStatus = r => (AppModules.core.canManage() ? r.status : window.ReservationStatus.label(r.status));
+
 async function exportReservasXLS() {
   if (!await AppModules.core.ensureLibrary('xlsx')) return;
   AppModules.core.showOperationProgress('A exportar reservas', 'A carregar todos os resultados...', 15);
   try {
     const data = await _getFilteredReservasForExport();
+    const { canSeeMoney, canSeeIdentity } = AppModules.core;
+    const money = canSeeMoney();
     const rows = data.map(r => ({
       'ID':             r.id,
       'Hóspede':        r.guest_name,
-      'Email':          r.guest_email || '',
+      ...(canSeeIdentity() ? { 'Email': r.guest_email || '' } : {}),
       'Alojamento':     r.accommodation_name,
       'Check-in':       r.check_in,
       'Check-out':      r.check_out,
       'Noites':         r.nights,
       'Hóspedes':       r.num_guests,
       'Canal':          r.channel,
-      'Estado':         r.status,
-      'Pagamento':      r.payment_status,
-      'Total (€)':      r.total_amount,
-      'Pago (€)':       r.amount_paid,
-      'Em falta (€)':   Math.max(0, r.total_amount - r.amount_paid),
+      'Estado':         exportStatus(r),
+      ...(money ? {
+        'Pagamento':    r.payment_status,
+        'Total (€)':    r.total_amount,
+        'Pago (€)':     r.amount_paid,
+        'Em falta (€)': Math.max(0, r.total_amount - r.amount_paid),
+      } : {}),
       'Notas':          r.notes || '',
     }));
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -151,6 +158,7 @@ async function exportReservasPDF() {
     const { jsPDF } = window.jspdf;
     const doc  = new jsPDF({ orientation: 'landscape' });
     const data = await _getFilteredReservasForExport();
+    const money = AppModules.core.canSeeMoney();
     doc.setFontSize(16); doc.text('Reservas — Santa Paciência', 14, 18);
     doc.setFontSize(10); doc.text(`Exportado em ${new Date().toLocaleDateString('pt-PT')} · ${data.length} reserva${data.length !== 1 ? 's' : ''}`, 14, 26);
     doc.autoTable({
@@ -158,11 +166,11 @@ async function exportReservasPDF() {
       styles: { fontSize: 8, cellPadding: 3 },
       headStyles: { fillColor: [132, 52, 36], textColor: 255, fontStyle: 'bold' },
       alternateRowStyles: { fillColor: [252, 250, 248] },
-      head: [['ID','Hóspede','Alojamento','Check-in','Check-out','Noites','Canal','Estado','Total']],
+      head: [['ID','Hóspede','Alojamento','Check-in','Check-out','Noites','Canal','Estado', ...(money ? ['Total'] : [])]],
       body: data.map(r => [
         r.id, r.guest_name, r.accommodation_name,
-        r.check_in, r.check_out, r.nights, r.channel, r.status,
-        ReservationMoney.format(r.total_amount),
+        r.check_in, r.check_out, r.nights, r.channel, exportStatus(r),
+        ...(money ? [ReservationMoney.format(r.total_amount)] : []),
       ]),
     });
     doc.save(`reservas_${window.ReservationDates.localIso()}.pdf`);

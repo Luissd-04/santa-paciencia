@@ -42,7 +42,8 @@ const pax = reservation => Number(reservation.num_guests) || (Number(reservation
 // O calendário já é o do alojamento, por isso o título diz quem vem, quantos
 // são e por onde reservaram.
 const STAY_ICON = '🛏️';
-function reservationEventBody(reservation, guest, accommodation) {
+// `limited`: calendário de um funcionário, sem email nem valores (como na app).
+function reservationEventBody(reservation, guest, accommodation, { limited = false } = {}) {
   const { formatEUR } = require('./money');
   const { channelLabel } = require('../config/channels');
   const { isPlaceholderEmail } = require('./emailAddress');
@@ -60,9 +61,9 @@ function reservationEventBody(reservation, guest, accommodation) {
       `${shortRange(reservation.check_in, reservation.check_out)} · ${plural(nights, 'noite', 'noites')}${reservation.arrival_time ? ` · chegada ${reservation.arrival_time}` : ''}`,
       rooms.length > 1 ? `Quartos: ${rooms.map(r => r.name || r.accommodation_id).join(', ')}` : '',
       guest.phone ? `Telemóvel: ${guest.phone}` : '',
-      guest.email && !isPlaceholderEmail(guest.email) ? `Email: ${guest.email}` : '',
+      !limited && guest.email && !isPlaceholderEmail(guest.email) ? `Email: ${guest.email}` : '',
       `Canal: ${channelLabel(reservation.channel || 'direto')}`,
-      `Total ${formatEUR(total)}${paid > 0.005 ? ` · pago ${formatEUR(paid)}` : ''}${total - paid > 0.005 ? ` · falta ${formatEUR(total - paid)}` : ' · pago'}`,
+      limited ? '' : `Total ${formatEUR(total)}${paid > 0.005 ? ` · pago ${formatEUR(paid)}` : ''}${total - paid > 0.005 ? ` · falta ${formatEUR(total - paid)}` : ' · pago'}`,
       `Pré-check-in: ${reservation.precheckin_submitted_at ? 'feito' : 'por fazer'}`,
       reservation.notes ? `Notas: ${reservation.notes}` : '',
       `Abrir na app: ${require('./publicLinks').backofficeReservationUrl(reservation.id)}`,
@@ -151,7 +152,8 @@ async function upsertQueuedReservation(job) {
   const accommodation = db.prepare('SELECT * FROM accommodations WHERE id = ? AND organization_id = ?').get(reservation.accommodation_id, organizationId);
   if (!guest || !accommodation) return 'skipped';
   const target = await ensureAccommodationCalendar(auth, accommodation, organizationId);
-  const body = reservationEventBody(reservation, guest, accommodation);
+  const role = require('./orgService').getMembershipByUserAndOrganization(userId, organizationId)?.role;
+  const body = reservationEventBody(reservation, guest, accommodation, { limited: role === 'staff' });
   if (reservation.google_event_id) {
     const current = reservation.google_event_calendar_id || accommodation.google_calendar_id || 'primary';
     if (current === target) {
@@ -629,7 +631,7 @@ async function syncOperationalEventsToGoogle(tasks, { userId, organizationId }) 
 }
 
 module.exports = {
-  queueCalendarUpsert, queueCalendarDelete, detachReservationEvent, detachOperationalEvent,
+  reservationEventBody, queueCalendarUpsert, queueCalendarDelete, detachReservationEvent, detachOperationalEvent,
   processCalendarQueue, kickCalendarQueue, processAllCalendarQueues, calendarQueueStatus, appEventId,
   cleanDuplicateAppEvents, syncOperationalEventsToGoogle,
   ensureAccommodationCalendar, ensureAllAccommodationCalendars,

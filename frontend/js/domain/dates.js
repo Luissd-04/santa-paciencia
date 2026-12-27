@@ -57,13 +57,22 @@
   // pontos que cada browser põe nas abreviaturas.
   const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  // Noutras línguas das páginas do hóspede (i18n.js), por código.
+  const OTHER = { en: {
+    weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    long: (day, month) => `${day} ${month}`,
+    deadline: (label, time, zone) => `${label}, at ${time}${zone ? ' (Portugal time)' : ''}`,
+  } };
+  const other = () => OTHER[window.GuestI18n?.lang];
   function formatDayLabel(value, { weekday = true, long = false, year: withYear = false } = {}) {
     const iso = normalizeIsoDate(value);
     if (!iso) return '—';
     const [year, month, day] = iso.split('-').map(Number);
-    if (long) return `${day} de ${MONTHS[month - 1]}`;
-    const week = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
-    return `${weekday ? `${week}, ` : ''}${day} ${MONTHS[month - 1].slice(0, 3)}${withYear ? ` ${year}` : ''}`;
+    const months = other()?.months || MONTHS;
+    if (long) return other()?.long(day, months[month - 1]) ?? `${day} de ${months[month - 1]}`;
+    const week = (other()?.weekdays || WEEKDAYS)[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+    return `${weekday ? `${week}, ` : ''}${day} ${months[month - 1].slice(0, 3)}${withYear ? ` ${year}` : ''}`;
   }
 
   // Prazo com dia e hora, sempre na hora do alojamento e a dizê-lo:
@@ -74,7 +83,7 @@
     const opts = { timeZone: BUSINESS_TIME_ZONE };
     const label = formatDayLabel(date.toLocaleDateString('en-CA', opts), { year: true });
     const time = date.toLocaleTimeString('pt-PT', { ...opts, hour: '2-digit', minute: '2-digit' });
-    return `${label}, às ${time}${zone ? ' (hora de Portugal)' : ''}`;
+    return other()?.deadline(label, time, zone) ?? `${label}, às ${time}${zone ? ' (hora de Portugal)' : ''}`;
   }
 
   function countNights(checkIn, checkOut) {

@@ -135,7 +135,7 @@ function renderCalLandscape(allDays, filters = AppModules.calendario.getCalendar
 // dia (tal como a grelha de secretária já faz via openModalFromCalendar).
 function openCalLandscapeNewReservation(dateStr) {
   AppModules.calendario.calLandSelectedDate = dateStr;
-  AppModules.reservas.openModalFromCalendar(dateStr);
+  if (AppModules.core.canManage()) AppModules.reservas.openModalFromCalendar(dateStr);
 }
 
 // Atalho do botão "Bloquear datas" no topo da grelha de paisagem — usa o

@@ -229,26 +229,22 @@ for (const match of libraries.matchAll(/"url": "(\/[^"?#]+)"/g)) {
   if (!fs.existsSync(path.join(frontend, match[1]))) throw new Error(`Recurso opcional inexistente: ${match[1]}`);
 }
 
-// ── Bibliotecas externas ──────────────────────────────────────────────────
-// frontend/package.json não instala nada: declara as versões que a app carrega
-// por CDN para o `npm audit` as cobrir. Só serve para alguma coisa se
-// continuar a corresponder aos URLs do código.
+// ── Bibliotecas incluídas ─────────────────────────────────────────────────
+// frontend/package.json não instala nada: declara as versões dos ficheiros em
+// js/vendor e css/vendor para o `npm audit` as cobrir. Só serve para alguma
+// coisa se continuar a corresponder ao que o código carrega. Nada vem de CDN.
 const declared = JSON.parse(fs.readFileSync(path.join(frontend, 'package.json'), 'utf8')).dependencies;
-const cdnPatterns = [
-  /cdn\.jsdelivr\.net\/npm\/([a-z0-9.@\/-]+?)@(\d[\w.-]*)\//g,
-  /unpkg\.com\/([a-z0-9.@\/-]+?)@(\d[\w.-]*)\//g,
-  /cdnjs\.cloudflare\.com\/ajax\/libs\/([a-z0-9.-]+)\/(\d[\w.-]*)\//g,
-];
+const vendorFile = /\/(?:js|css)\/vendor\/([a-z0-9.\/-]+?)-(\d+\.\d+\.\d+)(?=[.\/])[a-z0-9.\/-]*/g;
+const externalHost = /(?:unpkg\.com|cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)/;
 const seenLibraries = new Set();
 function checkLibraryVersions(source, label) {
-  for (const pattern of cdnPatterns) {
-    for (const match of source.matchAll(pattern)) {
-      const [, name, version] = match;
-      if (!(name in declared)) continue;
-      seenLibraries.add(name);
-      if (declared[name] !== version) {
-        throw new Error(`${label}: ${name}@${version} não corresponde a frontend/package.json (${declared[name]})`);
-      }
+  if (externalHost.test(source)) throw new Error(`${label}: recurso externo; as bibliotecas e letras são servidas pela app`);
+  for (const [file, name, version] of source.matchAll(vendorFile)) {
+    if (!fs.existsSync(path.join(frontend, file))) throw new Error(`${label}: ficheiro inexistente ${file}`);
+    if (!(name in declared)) continue;
+    seenLibraries.add(name);
+    if (declared[name] !== version) {
+      throw new Error(`${label}: ${name}@${version} não corresponde a frontend/package.json (${declared[name]})`);
     }
   }
 }
@@ -261,7 +257,8 @@ function collectFiles(directory, extensions) {
   }
   return out;
 }
-for (const file of [...collectFiles(frontend, ['.html']), ...collectFiles(path.join(frontend, 'js'), ['.js'])]) {
+for (const file of [...collectFiles(frontend, ['.html']), ...collectFiles(path.join(frontend, 'js'), ['.js']),
+  ...collectFiles(path.join(frontend, 'css'), ['.css']), path.join(frontend, 'service-worker.js')]) {
   if (file.includes(`${path.sep}vendor${path.sep}`)) continue;
   checkLibraryVersions(fs.readFileSync(file, 'utf8'), path.relative(frontend, file));
 }

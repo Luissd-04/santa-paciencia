@@ -44,6 +44,7 @@ router.get('/usage', (req, res) => res.json({ success: true, data: analytics.get
 router.get('/audit', (req, res) => res.json({ success: true, data: analytics.listAudit({ limit: req.query.limit, before: req.query.before }) }));
 router.get('/incidents', (_req, res) => res.json({ success: true, data: platform.listIncidents() }));
 router.get('/diagnostics', (_req, res) => res.json({ success: true, data: require('../services/platformDiagnostics').summary() }));
+router.get('/today', (req, res) => res.json({ success: true, data: require('../services/platformToday').today(req.user) }));
 router.get('/health', (_req, res) => res.json({ success: true, data: health.getHealth() }));
 router.get('/attention', (req, res) => res.json({ success: true, data: health.getAttention({ userId: req.user.id, includeSupport: require('../services/platformAccess').can(req.user, 'support') }) }));
 router.get('/support-stats', (_req, res) => res.json({ success: true, data: health.getSupportStats() }));

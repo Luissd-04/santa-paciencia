@@ -313,7 +313,7 @@ async function main() {
   const tpage=await touch.newPage();tpage.on('pageerror',e=>errors.push(e.message));
   await tpage.goto(base);
   await expect(tpage.locator('body')).toHaveClass(/auth-ready/);
-  const views=['dashboard','reservas','calendario','eventos','hospedes','alojamentos','despesas','relatorios','vouchers','precos','invoice','notificacoes','definicoes'];
+  const views=['dashboard','reservas','calendario','eventos','hospedes','alojamentos','despesas','relatorios','vouchers','precos','invoice','notificacoes','siba','definicoes'];
   for (const width of [320,390]) {
     await tpage.setViewportSize({width,height:812});
     for (const view of views) {

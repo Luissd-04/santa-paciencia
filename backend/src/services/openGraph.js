@@ -3,6 +3,7 @@
 // «Partilha» (1.91:1) da capa, em JPEG (services/imageCrops.js).
 const { db } = require('../config/database');
 const { publicOrigin } = require('./publicOrigin');
+const { normalize } = require('./guestLanguage');
 const { coverVariant, isLocalUpload } = require('./imageCrops');
 
 const esc = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -11,18 +12,19 @@ function bookingTags(req, slug) {
   if (typeof slug !== 'string' || slug.length > 200) return '';
   let row;
   try {
-    row = db.prepare(`SELECT id, name, description, city, cover_image, cover_focal, cover_crops FROM accommodations
+    row = db.prepare(`SELECT * FROM accommodations
       WHERE public_slug = ? AND type = 'alojamento'`).get(slug);
   } catch { return ''; }
   if (!row) return '';
   let origin;
   try { origin = publicOrigin(req); } catch { return ''; }
-  const description = String(row.description || row.city || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const lang = normalize(req.query?.lang) || 'pt';
+  const description = String(row[`description_${lang}`] || row.description || row.city || '').replace(/\s+/g, ' ').trim().slice(0, 200);
   const tags = [
     ['og:type', 'website'],
     ['og:title', row.name],
     description ? ['og:description', description] : null,
-    ['og:url', `${origin}/reservar/${encodeURIComponent(slug)}`],
+    ['og:url', `${origin}/reservar/${encodeURIComponent(slug)}${lang === 'pt' ? '' : `?lang=${lang}`}`],
   ].filter(Boolean);
   if (row.cover_image) {
     const variant = coverVariant(row, 'share');

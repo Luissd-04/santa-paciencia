@@ -21,6 +21,7 @@ const TYPES = {
   accommodation: 'Alojamentos',
   integration: 'Ligações Google',
   settings: 'Definições',
+  siba: 'Boletins SIBA',
 };
 
 // Frase sem o sujeito (a página e o CSV juntam o nome de quem fez).
@@ -51,13 +52,24 @@ const LABELS = {
   'guest.anonymized': () => 'anonimizou os dados de um hóspede',
   'accommodation.deleted': (e) => `apagou um alojamento${e.meta.reservations_deleted ? ` e ${plural(e.meta.reservations_deleted, 'reserva', 'reservas')}` : ''}`,
   'integration.calendar_disconnected': () => 'desligou o Google Calendar',
+  'integration.gmail_connected': () => 'ligou o Gmail',
   'integration.gmail_disconnected': () => 'desligou o Gmail',
   'integration.tasks_disconnected': () => 'desligou o Google Tasks',
   'settings.payment_policy_changed': () => 'mudou a política de pagamentos e cancelamentos',
   'settings.payment_instructions_changed': () => 'mudou as instruções de pagamento sem Stripe',
   'settings.embed_origins_changed': () => 'mudou os sites autorizados a mostrar as reservas',
   'settings.embed_style_changed': () => 'mudou o aspeto das reservas no site',
+  'siba.config_updated': (e) => `mudou a configuração do SIBA${e.meta.key_changed ? ' (com a chave de acesso)' : ''}`,
+  'siba.config_removed': () => 'removeu uma configuração do SIBA',
+  'siba.bulletin_sent': (e) => `comunicou ${SIBA_KIND[e.meta.kind] || 'um boletim'} ao SIBA (reserva ${e.meta.reservation_id})${e.meta.environment === 'test' ? ', no ambiente de testes' : ''}`,
+  'siba.bulletin_rejected': (e) => `enviou ${SIBA_KIND[e.meta.kind] || 'um boletim'} que o SIBA recusou (reserva ${e.meta.reservation_id}, código ${e.meta.code})`,
+  'siba.bulletin_failed': (e) => `não conseguiu enviar ${SIBA_KIND[e.meta.kind] || 'um boletim'} ao SIBA (reserva ${e.meta.reservation_id})`,
+  'siba.bulletin_uncertain': (e) => `enviou ${SIBA_KIND[e.meta.kind] || 'um boletim'} ao SIBA sem confirmação (reserva ${e.meta.reservation_id})`,
+  'siba.marked_communicated': (e) => `marcou como comunicada ${SIBA_KIND[e.meta.kind] || 'um boletim'} no SIBA (reserva ${e.meta.reservation_id})`,
+  'siba.reopened': (e) => `desfez a marcação de um boletim do SIBA (reserva ${e.meta.reservation_id})`,
+  'siba.review_acknowledged': (e) => `deu por revisto um boletim do SIBA alterado (reserva ${e.meta.reservation_id})`,
 };
+const SIBA_KIND = { entry: 'uma entrada', exit: 'uma saída' };
 const COMPANY_FIELD = { name: 'nome comercial', legal_name: 'denominação legal', tax_country: 'país', tax_id: 'NIF', fiscal_address: 'morada fiscal',
   billing_email: 'email de faturação', phone: 'telefone', guest_email: 'email para hóspedes' };
 // Eventos sem sujeito (feitos pelo sistema).

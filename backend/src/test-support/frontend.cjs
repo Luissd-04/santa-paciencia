@@ -27,6 +27,12 @@ function runFrontend(source, context) {
         return `data-on-${type}="${esc(name)}" data-args-${type}="${esc(JSON.stringify(args))}"`;
       },
     };
+    // Textos das páginas do hóspede em português (o dicionário testa-se à parte).
+    if (context.window) context.window.GuestI18n ??= {
+      lang: 'pt', headers: () => ({}), lock() {}, adopt() {}, save() {}, amenity: name => name, own: (item, field) => item?.[field] || '',
+      t: (text, ...values) => (Array.isArray(text) ? text.reduce((out, part, i) => out + values[i - 1] + part) : text),
+      plural: (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`,
+    };
     context.__exposeUnit = members => {
       for (const descriptor of Object.values(members)) descriptor.configurable = true;
       Object.defineProperties(context, members);

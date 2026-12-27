@@ -48,9 +48,12 @@ html[data-look] .hf2-empty { margin: 8px 0; color: var(--v2-muted); font-size: 1
 html[data-look] .hf2-side { display: grid; gap: var(--v2-gap); }
 html[data-look] .hf2-card-h .btn { margin: -6px -8px -6px 0; }
 html[data-look] .hf2-note { margin: 4px 0 0; white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+html[data-look] .hf2-kpis.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1100px) { html[data-look] .hf2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } html[data-look] .hf2-grid { grid-template-columns: 1fr; } }
 @media (max-width: 600px) {
   html[data-look] .hf2-kpis { gap: 10px; }
+  html[data-look] .hf2-kpis.is-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html[data-look] .hf2-kpis.is-3 > :first-child { grid-column: 1 / -1; }
   html[data-look] .hf2-kpi .kpi-value { font-size: 22px; }
   html[data-look] .hf2-actions { width: 100%; } html[data-look] .hf2-actions .btn { flex: 1; justify-content: center; }
   html[data-look] .hf2-res { flex-wrap: wrap; } html[data-look] .hf2-res-t { flex-basis: calc(100% - 50px); }
@@ -149,6 +152,10 @@ html[data-look] .acfg-save .btn-ghost { border-color: transparent !important; ba
   html[data-look] .acfg-i { flex: none; width: auto; white-space: nowrap; }
   html[data-look] .acfg-units { grid-template-columns: 1fr; }
 }
+
+/* Calendários ligados: as cores do aspeto escolhido. */
+html[data-look] #view-alojamento-detalhe .aloj-ical { --ok: var(--v2-ok); --ok-bg: var(--v2-ok-bg); --warn: var(--v2-warn); --warn-bg: var(--v2-warn-bg); --bad: var(--v2-bad); --bad-bg: var(--v2-bad-bg); }
+html[data-look] #view-alojamento-detalhe .aloj-ical-chip { font-family: var(--v2-font); letter-spacing: 0; }
 
 /* Capacidade e preço (blocos com título). */
 html[data-look] #view-alojamento-detalhe .acfg-bloco { gap: 12px; padding-top: 22px; border-top-color: var(--v2-divider); }

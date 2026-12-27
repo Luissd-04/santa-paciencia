@@ -41,7 +41,7 @@
     try {
       sessionStorage.setItem('public-flow-receipt', JSON.stringify({ kind, ...details }));
     } catch { /* Os detalhes são opcionais; o envio já foi aceite pela API. */ }
-    location.replace(`/public-success.html?tipo=${encodeURIComponent(kind)}`);
+    location.replace(`/public-success.html?tipo=${encodeURIComponent(kind)}${window.GuestI18n.lang === 'pt' ? '' : `&lang=${window.GuestI18n.lang}`}`);
   }
 
   AppModules.define('publicFlow', {

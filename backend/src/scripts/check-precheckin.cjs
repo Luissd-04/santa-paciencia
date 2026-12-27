@@ -25,7 +25,7 @@ async function main() {
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   browser = await chromium.launch({ headless: true });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+  const context = await browser.newContext({ locale: 'pt-PT', viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
   // Evita que fontes externas atrasem a validação funcional.
   await context.route('https://**/*', route => route.abort());
   const page = await context.newPage();

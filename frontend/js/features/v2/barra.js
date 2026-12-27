@@ -21,9 +21,13 @@ const CRIAR = [
 ];
 const CRIAR_MAIS = [['ban', 'Bloquear datas', 'v2-criar-bloqueio'], ['tag', 'Período de preço', 'v2-criar-periodo']];
 
+// O que o funcionário também pode criar.
+const CRIAR_EQUIPA = ['v2-criar-tarefa', 'v2-criar-lembrete'];
+
 function abrirCriar(anchor) {
   const ic = core().lcIcon;
-  const tiles = CRIAR.map(([icon, label, tone, action]) => action
+  const manage = core().canManage();
+  const tiles = CRIAR.filter(([, , , action]) => manage || CRIAR_EQUIPA.includes(action)).map(([icon, label, tone, action]) => action
     ? `<button type="button" class="v2c-tile is-${tone}" data-on-click="${action}"><span>${ic(icon, 21)}</span>${label}</button>`
     // Ler talão: o próprio toque abre a câmara (o iPhone só deixa a partir de um toque).
     : `<label class="v2c-tile is-${tone}"><span>${ic(icon, 21)}</span>${label}<input type="file" accept="image/*" capture="environment" hidden data-on-change="v2-criar-talao"></label>`).join('');
@@ -31,8 +35,8 @@ function abrirCriar(anchor) {
     id: 'v2-criar',
     anchor,
     title: 'Criar',
-    body: `<div class="v2c-grid">${tiles}</div>
-      <div class="v2c-list">${CRIAR_MAIS.map(([icon, label, action]) => `<button type="button" data-on-click="${action}">${ic(icon, 18)}<span>${label}</span>${ic('chevron-right', 16)}</button>`).join('')}</div>`,
+    body: `<div class="v2c-grid${manage ? '' : ' is-2'}">${tiles}</div>
+      ${manage ? `<div class="v2c-list">${CRIAR_MAIS.map(([icon, label, action]) => `<button type="button" data-on-click="${action}">${ic(icon, 18)}<span>${label}</span>${ic('chevron-right', 16)}</button>`).join('')}</div>` : ''}`,
   });
 }
 

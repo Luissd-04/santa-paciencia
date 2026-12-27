@@ -36,6 +36,17 @@ body.gp { margin: 0; min-height: 100vh; background: var(--cream); color: var(--i
 .gp-logo.has-logo strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .gp-logo strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gp-ref { flex-shrink: 0; padding: 7px 14px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(20,14,10,.18); font-size: 13px; font-weight: 600; }
+/* Textos do CSS em inglês. */
+html[lang^="en"] .gp-policy > summary::after { content: "Show ▾"; }
+html[lang^="en"] .gp-policy[open] > summary::after { content: "Hide ▴"; }
+/* Português / inglês (js/domain/i18n.js): alinhado com a referência. */
+.guest-lang { display: flex; flex: none; padding: 2px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px; background: rgba(20,14,10,.18); }
+.gp-ref { margin-left: auto; }
+.gp-ref[hidden] + .guest-lang { margin-left: auto; }
+.guest-lang button { min-width: 38px; min-height: 30px; padding: 0 9px; border: 0; border-radius: 999px; background: none; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.guest-lang button[aria-pressed="true"] { background: rgba(255,255,255,.94); color: var(--ink); }
+.guest-lang button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.guest-lang button:disabled { opacity: .5; cursor: default; }
 .gp-hero-copy { display: grid; gap: 6px; padding-top: 48px; padding-bottom: 32px; }
 .gp-hello { margin: 0; font-size: 16px; font-weight: 500; }
 .gp-hero h1 { font-size: 44px; line-height: 1.1; overflow-wrap: anywhere; }
@@ -194,7 +205,10 @@ body.gp { margin: 0; min-height: 100vh; background: var(--cream); color: var(--i
 @media (max-width: 959px) {
   .gp-wrap { padding: 0 16px; }
   .gp-hero { min-height: 280px; }
-  .gp-hero-top { padding-top: 16px; }
+  /* A referência passa para baixo: ao lado do logótipo fica o seletor de língua. */
+  .gp-hero-top { flex-wrap: wrap; gap: 10px 16px; padding-top: 16px; }
+  .guest-lang { margin-left: auto; }
+  .gp-ref { order: 1; margin: 0 40% 0 0; }
   .gp-logo { min-height: 40px; padding: 5px 12px; font-size: 16px; }
   .gp-logo img { height: 30px; max-width: 150px; }
   .gp-logo.has-logo { min-height: 0; padding: 0; }

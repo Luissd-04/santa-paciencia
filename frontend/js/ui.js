@@ -20,7 +20,7 @@
       if (!button.dataset.idleHtml) button.dataset.idleHtml = button.innerHTML;
       button.disabled = true;
       button.classList.add('is-loading');
-      button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${label || 'A processar...'}`;
+      button.innerHTML = `<span class="btn-spinner" aria-hidden="true"></span>${label || window.GuestI18n?.t('A processar...') || 'A processar...'}`;
       return;
     }
     button.disabled = false;

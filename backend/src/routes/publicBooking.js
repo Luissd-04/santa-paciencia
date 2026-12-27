@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const ctrl = require('../controllers/publicBookingController');
 const {
-  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter,
+  publicBookingLimiter, voucherLimiter, preCheckinLookupLimiter, preCheckinSubmitLimiter, icalExportLimiter, guestLanguageLimiter,
 } = require('../middleware/rateLimiter');
 
 // Demonstrações e testes terminados não têm páginas públicas (services/orgPolicy.js).
@@ -15,7 +15,7 @@ function hidePublicPage(res) {
 router.param('slug', (req, res, next, slug) => {
   const { db } = require('../config/database');
   const row = db.prepare('SELECT organization_id FROM accommodations WHERE public_slug = ?').get(String(slug));
-  if (row && !require('../services/orgPolicy').publicPagesAllowed(row.organization_id)) return hidePublicPage(res);
+  if (row && !require('../services/orgPolicy').newBookingsAllowed(row.organization_id)) return hidePublicPage(res);
   next();
 });
 router.param('token', (req, res, next, token) => {
@@ -25,6 +25,7 @@ router.param('token', (req, res, next, token) => {
   if (rows.some(row => !require('../services/orgPolicy').publicPagesAllowed(row.organization_id))) return hidePublicPage(res);
   next();
 });
+router.get('/ical/:file', icalExportLimiter, require('../controllers/icalController').publicCalendar);
 router.get('/booking/:slug', ctrl.getLanding);
 router.get('/booking/:slug/availability', ctrl.getAvailability);
 router.get('/booking/:slug/voucher', voucherLimiter, ctrl.validatePublicVoucher);
@@ -35,5 +36,7 @@ router.post('/reservation/:token/checkout', publicBookingLimiter, require('../co
 router.post('/reservation/:token/cancel', publicBookingLimiter, require('../controllers/stripePaymentsController').cancel);
 router.get('/pre-checkin/:token', preCheckinLookupLimiter, ctrl.getPreCheckin);
 router.post('/pre-checkin/:token', preCheckinSubmitLimiter, ctrl.submitPreCheckin);
+router.put('/reservation/:token/language', guestLanguageLimiter, ctrl.saveReservationLanguage);
+router.put('/pre-checkin/:token/language', guestLanguageLimiter, ctrl.savePreCheckinLanguage);
 
 module.exports = router;

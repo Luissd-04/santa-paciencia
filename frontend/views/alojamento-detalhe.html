@@ -394,17 +394,53 @@
                   Abrir o calendário <span aria-hidden="true">↗</span>
                 </button>
               </div>
-              <div class="aloj-conn">
-                <div class="aloj-conn-title"><i data-lucide="calendar-plus"></i> Airbnb</div>
-                <label for="aloj-airbnb-ical-url" class="form-label">Airbnb iCal</label>
-                <input class="form-control" id="aloj-airbnb-ical-url" type="url" placeholder="https://www.airbnb.com/calendar/ical/..." autocomplete="off">
-                <span class="aloj-conn-help">Link de exportação iCal do anúncio no Airbnb.</span>
+            </div>
+          </div>
+
+          <!-- Calendários do Airbnb e do Booking.com (features/alojamentos/calendarios-ligados.js) -->
+          <div class="card aloj-ical" id="aloj-ical" data-acfg="ligacoes" hidden>
+            <div class="card-header">
+              <span class="card-title" style="font-size:14px;">
+                <i data-lucide="calendar-sync"></i> Calendários ligados
+              </span>
+              <button type="button" class="btn btn-ghost btn-sm" id="aloj-ical-sync" data-on-click="ical-sincronizar" hidden>
+                <i data-lucide="refresh-cw"></i> Sincronizar agora
+              </button>
+            </div>
+            <p class="aloj-ical-msg" id="aloj-ical-msg" role="status" hidden></p>
+            <div id="aloj-ical-conflicts"></div>
+            <div class="aloj-ical-grid">
+              <div class="aloj-conn" data-ical="airbnb">
+                <div class="aloj-conn-title"><i data-lucide="calendar-plus"></i> Airbnb <span class="aloj-ical-chip"></span></div>
+                <label for="aloj-airbnb-ical-url" class="form-label">Endereço do calendário do Airbnb</label>
+                <input class="form-control" id="aloj-airbnb-ical-url" type="url" placeholder="https://www.airbnb.com/calendar/ical/..." autocomplete="off" data-on-input="ical-endereco" data-args-input='["airbnb"]'>
+                <span class="aloj-conn-help aloj-ical-state" aria-live="polite"></span>
+                <span class="aloj-conn-help aloj-ical-warning" hidden></span>
+                <div class="aloj-ical-export"></div>
               </div>
-              <div class="aloj-conn">
-                <div class="aloj-conn-title"><i data-lucide="calendar-plus"></i> Booking.com</div>
-                <label for="aloj-booking-ical-url" class="form-label">Booking.com iCal</label>
-                <input class="form-control" id="aloj-booking-ical-url" type="url" placeholder="https://admin.booking.com/hotel/hoteladmin/ical.html?..." autocomplete="off">
-                <span class="aloj-conn-help">Link de sincronização iCal do calendário da Booking.com.</span>
+              <div class="aloj-conn" data-ical="booking">
+                <div class="aloj-conn-title"><i data-lucide="calendar-plus"></i> Booking.com <span class="aloj-ical-chip"></span></div>
+                <label for="aloj-booking-ical-url" class="form-label">Endereço do calendário do Booking.com</label>
+                <input class="form-control" id="aloj-booking-ical-url" type="url" placeholder="https://ical.booking.com/v1/export?t=..." autocomplete="off" data-on-input="ical-endereco" data-args-input='["booking"]'>
+                <span class="aloj-conn-help aloj-ical-state" aria-live="polite"></span>
+                <span class="aloj-conn-help aloj-ical-warning" hidden></span>
+                <div class="aloj-ical-export"></div>
+              </div>
+            </div>
+            <div class="aloj-conn aloj-ical-create" id="aloj-ical-create" hidden>
+              <b>Fechar no Airbnb e no Booking.com as noites reservadas aqui</b>
+              <ol>
+                <li>Crie o endereço deste alojamento.</li>
+                <li>Copie-o e cole-o no Airbnb e no Booking.com, no mesmo ecrã onde está o endereço deles.</li>
+                <li>Guarde em cada plataforma.</li>
+              </ol>
+              <button type="button" class="btn btn-primary btn-sm" data-on-click="ical-criar">Criar endereço</button>
+            </div>
+            <div class="aloj-ical-foot">
+              <span class="aloj-conn-help">O Airbnb e o Booking.com só leem o seu calendário de algumas em algumas horas. Nesse intervalo ainda pode haver reservas duplas.</span>
+              <div class="aloj-ical-acts" id="aloj-ical-manage" hidden>
+                <button type="button" class="btn btn-ghost btn-sm" data-on-click="ical-novo">Criar endereço novo</button>
+                <button type="button" class="btn btn-ghost btn-sm" data-on-click="ical-desligar">Desligar endereço</button>
               </div>
             </div>
           </div>

@@ -47,6 +47,10 @@ function problems(status) {
     add('tasks_queue', 'Google Tasks por limpar',
       `${plural(tasks.n, 'tarefa antiga continua', 'tarefas antigas continuam')} no Google Tasks há mais de 6 horas.`);
   }
+  if (status.ical?.failing_over_6h > 0) {
+    add('ical_sync', 'Calendários externos por sincronizar',
+      `${plural(status.ical.failing_over_6h, 'calendário do Airbnb ou do Booking.com não é importado', 'calendários do Airbnb ou do Booking.com não são importados')} há mais de 6 horas. Confirme o endereço na ficha do alojamento: sem ele pode haver reservas duplas.`);
+  }
   const payments = status.payments || {};
   if (payments.stripe_stuck_over_1h > 0) {
     add('stripe_stuck', 'Pagamentos Stripe parados',
@@ -55,6 +59,15 @@ function problems(status) {
   if (payments.cancellations_manual_review > 0) {
     add('cancellation_review', 'Cancelamentos para rever',
       `${plural(payments.cancellations_manual_review, 'cancelamento precisa', 'cancelamentos precisam')} de revisão manual (reembolso).`);
+  }
+  const siba = status.siba || {};
+  if (siba.overdue + siba.due_soon > 0) {
+    add('siba_deadline', 'Boletins do SIBA por comunicar',
+      `${plural(siba.overdue + siba.due_soon, 'boletim de alojamento tem', 'boletins de alojamento têm')} o prazo legal a terminar ou já ultrapassado.`);
+  }
+  if (siba.rejected + siba.uncertain > 0) {
+    add('siba_review', 'Boletins do SIBA para rever',
+      `${plural(siba.rejected + siba.uncertain, 'boletim foi recusado ou ficou', 'boletins foram recusados ou ficaram')} por confirmar.`);
   }
   for (const task of status.tasks || []) {
     if (task.last_error_at && (!task.last_ok_at || task.last_error_at > task.last_ok_at)) {

@@ -6,7 +6,10 @@ AppModules.define('booking', {
   clearStepError: { get: () => clearStepError },
   showFieldError: { get: () => showFieldError },
   showStepError: { get: () => showStepError },
+  renderExtraGuests: { get: () => renderExtraGuests },
+  renderVoucherStatus: { get: () => renderVoucherStatus },
 });
+const { t } = window.GuestI18n;
 
 async function applyVoucher() {
   const code = (AppModules.booking.$('pb-voucher')?.value || '').trim().toUpperCase();
@@ -22,15 +25,14 @@ async function applyVoucher() {
   statusEl.dataset.state = 'checking';
   statusEl.style.background = '#f5f5f5';
   statusEl.style.color = '#666';
-  statusEl.textContent = 'A verificar...';
+  statusEl.textContent = t('A verificar...');
   try {
     const res = await AppModules.booking.api(`/api/public/booking/${AppModules.booking.state.slug}/voucher?code=${encodeURIComponent(code)}`);
     AppModules.booking._voucherData = res.data;
-    const disc = window.ReservationPricing.voucherLabel(AppModules.booking._voucherData);
     statusEl.dataset.state = 'ok';
     statusEl.style.background = '#f0faf4';
     statusEl.style.color = '#2d6a4f';
-    statusEl.textContent = `✓ ${AppModules.booking._voucherData.description ? AppModules.booking._voucherData.description + ' · ' : ''}${disc}`;
+    renderVoucherStatus();
     AppModules.booking.recalc();
   } catch (err) {
     AppModules.booking._voucherData = null;
@@ -40,6 +42,15 @@ async function applyVoucher() {
     statusEl.textContent = err.message;
     AppModules.booking.recalc();
   }
+}
+
+// Texto do código aplicado (também ao mudar de língua). Um erro sai, para não
+// ficar na língua anterior.
+function renderVoucherStatus() {
+  const statusEl = AppModules.booking.$('pb-voucher-status');
+  const voucher = AppModules.booking._voucherData;
+  if (statusEl && voucher) statusEl.textContent = `✓ ${voucher.description ? voucher.description + ' · ' : ''}${window.ReservationPricing.voucherLabel(voucher)}`;
+  else if (statusEl) statusEl.style.display = 'none';
 }
 
 let _availTimer = null;
@@ -201,18 +212,18 @@ function renderExtraGuests() {
 
     parts.push(`
       <div class="extra-guest-box" data-guest-index="${i}" style="border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px;">
-        <h3 style="margin: 0 0 18px; font-size: 18px; color: var(--brand);">Hóspede ${i}</h3>
+        <h3 style="margin: 0 0 18px; font-size: 18px; color: var(--brand);">${t`Hóspede ${i}`}</h3>
         <label>
-          <span>Nome completo <em class="opt-hint">(opcional — pode indicar no pré-check-in)</em></span>
-          <input data-field="name" value="${AppModules.booking.escapeHtml(prev.name || '')}" placeholder="Nome completo" autocomplete="off">
+          <span>${t('Nome completo')} <em class="opt-hint">${t('(opcional — pode indicar no pré-check-in)')}</em></span>
+          <input data-field="name" value="${AppModules.booking.escapeHtml(prev.name || '')}" placeholder="${t('Nome completo')}" autocomplete="off">
         </label>
         ${nameOnly ? '' : `<div class="field-grid two">
           <label>
-            <span>Email *</span>
-            <input data-field="email" type="email" required value="${AppModules.booking.escapeHtml(prev.email || '')}" placeholder="email@exemplo.com" autocomplete="off">
+            <span>${t('Email *')}</span>
+            <input data-field="email" type="email" required value="${AppModules.booking.escapeHtml(prev.email || '')}" placeholder="${t('email@exemplo.com')}" autocomplete="off">
           </label>
           <label>
-            <span>Telefone *</span>
+            <span>${t('Telefone *')}</span>
             <div class="phone-input-group">
               <div class="phone-code-wrap">
                 <button type="button" class="phone-code-btn guest-phone-code-btn"><span class="fi fi-pt"></span> +351</button>
@@ -224,15 +235,15 @@ function renderExtraGuests() {
         </div>
         <div class="field-grid two">
           <label>
-            <span>Nacionalidade *</span>
+            <span>${t('Nacionalidade *')}</span>
             <div class="country-search">
               <input data-field="country" class="country-input guest-country-input" required value="${AppModules.booking.escapeHtml(country)}" placeholder="Portugal" autocomplete="off">
               <div class="country-dropdown" style="display: none;"></div>
             </div>
           </label>
           <label>
-            <span>Data de nascimento</span>
-            <input class="birth-input guest-birth-input" data-field="birth_date" type="text" inputmode="numeric" value="${AppModules.booking.escapeHtml(prev.birth_date || '')}" placeholder="dd-mm-aaaa" maxlength="10" autocomplete="off">
+            <span>${t('Data de nascimento')}</span>
+            <input class="birth-input guest-birth-input" data-field="birth_date" type="text" inputmode="numeric" value="${AppModules.booking.escapeHtml(prev.birth_date || '')}" placeholder="${t('dd-mm-aaaa')}" maxlength="10" autocomplete="off">
             <small class="rate-hint"></small>
           </label>
         </div>`}

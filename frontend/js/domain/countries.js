@@ -9,6 +9,8 @@ AppModules.define('countries', {
   search: { get: () => search },
   normalize: { get: () => normalize },
   matches: { get: () => matches },
+  label: { get: () => label },
+  relabel: { get: () => relabel },
 });
 
 const CODES = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW'.split(' ');
@@ -63,6 +65,16 @@ function normalize(text) {
   return country ? country.pt : String(text || '').trim();
 }
 
+// Nome a mostrar na língua da página do hóspede (o que se guarda é sempre o
+// português, ver normalize).
+const english = () => window.GuestI18n?.lang === 'en';
+const label = country => (english() ? country.en : country.pt);
+// Campo já preenchido, ao mudar de língua.
+function relabel(input) {
+  const country = find(input?.value);
+  if (country) input.value = label(country);
+}
+
 function score(query, country) {
   const key = fold(query);
   if (!key) return 1;
@@ -85,11 +97,11 @@ function matches(query, code) {
 
 function search(query, limit = 12) {
   const key = fold(query);
-  if (!key) return all();
+  if (!key) return english() ? [...all()].sort((a, b) => a.en.localeCompare(b.en, 'en')) : all();
   return all()
     .map(country => ({ country, points: score(query, country) }))
     .filter(item => item.points > 0)
-    .sort((a, b) => b.points - a.points || a.country.pt.localeCompare(b.country.pt, 'pt'))
+    .sort((a, b) => b.points - a.points || label(a.country).localeCompare(label(b.country), english() ? 'en' : 'pt'))
     .slice(0, limit)
     .map(item => item.country);
 }

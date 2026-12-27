@@ -4,6 +4,7 @@ AppModules.define('core', {
   abrirHospede: { get: () => abrirHospede },
   abrirMensagensDaReserva: { get: () => abrirMensagensDaReserva },
   abrirReserva: { get: () => abrirReserva },
+  abrirSiba: { get: () => abrirSiba },
   cleanGcalDuplicates: { get: () => cleanGcalDuplicates },
   cleanGtasksDuplicates: { get: () => cleanGtasksDuplicates },
   closeSideDrawer: { get: () => closeSideDrawer },
@@ -17,6 +18,7 @@ AppModules.define('core', {
   initApp: { get: () => initApp },
   loadAccommodations: { get: () => loadAccommodations },
   renderSidebarBrand: { get: () => renderSidebarBrand },
+  GMAIL_OWNER_NOTE: { get: () => GMAIL_OWNER_NOTE },
   novaReserva: { get: () => novaReserva },
   quickActionNovaNotificacao: { get: () => quickActionNovaNotificacao },
   quickActionNovaReserva: { get: () => quickActionNovaReserva },
@@ -41,6 +43,7 @@ const VIEW_TITLES = {
   calendario: 'Calendário',
   eventos:    'Eventos',
   hospedes:   'Hóspedes',
+  siba:       'SIBA',
   notificacoes:'Notificações',
   alojamentos:'Alojamentos & Serviços',
   invoice:    'Mensagens',
@@ -54,6 +57,9 @@ const VIEW_TITLES = {
   conta:      'Definições da conta',
   'hospede-detalhe': 'Ficha de Hóspede'
 };
+// Vistas só da gestão: o servidor recusa-as ao funcionário. Um endereço ou
+// atalho antigo leva-o ao painel.
+const MANAGER_VIEWS = ['alojamentos', 'invoice', 'despesas', 'relatorios', 'vouchers', 'precos', 'siba'];
 
 /* Dark mode removido — sempre light */
 
@@ -77,6 +83,7 @@ async function showView(v, pushState = true) {
     switchSettingsTab('emails', false);
     v = 'definicoes';
   }
+  if (MANAGER_VIEWS.includes(v) && !AppModules.core.canManage()) v = 'dashboard';
   // A vista de onde se vem (Ajuda e feedback junta-a ao contexto técnico).
   const previousView = document.querySelector('.view.active')?.id?.replace(/^view-/, '');
   if (previousView && previousView !== v) document.body.dataset.previousView = previousView;
@@ -95,7 +102,7 @@ async function showView(v, pushState = true) {
   nextView.addEventListener('animationend', () => {
     nextView.classList.remove('view-entering');
   }, { once: true });
-  AppModules.core.markActiveNavigation(v);
+  AppModules.core.markActiveNavigation(v === 'siba' ? 'hospedes' : v);
   document.getElementById('topbar-title').textContent = VIEW_TITLES[v] || v;
   document.body.classList.toggle('view-eventos-active', v === 'eventos');
   document.body.classList.toggle('view-calendario-active', v === 'calendario');
@@ -162,8 +169,9 @@ async function initView(v) {
     AppModules.reservas.loadReservas();
   }
   if (v === 'calendario') { await AppModules.bloqueios.ensureBlocksLoaded(); AppModules.calendario.renderCalView(); }
-  if (v === 'eventos') { AppModules.eventos.loadEventos(); refreshGoogleTasks(); }
+  if (v === 'eventos') { AppModules.eventos.loadEventos(); if (AppModules.core.canManage()) refreshGoogleTasks(); }
   if (v === 'hospedes') AppModules.hospedes.loadHospedes();
+  if (v === 'siba') AppModules.siba.openPage();
   if (v === 'notificacoes') { AppModules.core.loadNotifications(); AppModules.core.renderNotificationsPage(); }
   if (v === 'alojamentos') { await AppModules.bloqueios.ensureBlocksLoaded(); AppModules.alojamentos.renderAlojamentos(); AppModules.alojamentos.initAlojDrag(); AppModules.alojamentos.renderServicos(); }
   if (v === 'despesas')   AppModules.despesas.loadDespesas();
@@ -230,6 +238,7 @@ async function handleDeepLinkUrl(raw) {
   if (view === 'reservas' && reservaId) {
     if (await AppModules.core.ensureFeature('reservas')) { AppModules.reservas.showDetail(reservaId); return; }
   }
+  if (view === 'siba') { abrirSiba(u.searchParams.get('filtro')); return; }
   // Email da transferência de propriedade: /proprietario?transferencia=<token>.
   if (view === 'proprietario' || view === 'equipa') {
     AppModules.proprietario.open(view === 'equipa' ? 'equipa' : u.searchParams.get('seccao'), { token: u.searchParams.get('transferencia') });
@@ -255,6 +264,12 @@ async function novaReserva() {
 
 async function abrirHospede(guestId) {
   await AppModules.core.featureAction('showHospedeDetail', guestId);
+}
+
+// SIBA já com um filtro (avisos do sino, atalhos): ver FILTERS em siba/pagina.js.
+async function abrirSiba(filter) {
+  if (filter && await AppModules.core.ensureFeature('siba')) AppModules.siba.requestFilter(filter);
+  await showView('siba');
 }
 
 async function abrirMensagensDaReserva(reservationId, guestEmail, guestName) {
@@ -349,11 +364,17 @@ if (CONTA_MOVED.includes(settingsTab)) settingsTab = 'gcal';
 // computador a lista é uma coluna ao lado e esta marca não muda nada.
 let settingsSectionOpen = false;
 
+// O funcionário só tem o seu Google Calendar e as exportações.
+function settingsTabs() {
+  if (!AppModules.core.canManage()) return ['gcal', 'database'];
+  return ['gcal', 'database', 'operations', 'emails', 'fornecedores', 'payments', ...(AppModules.core.currentUser?.role === 'owner' ? ['siba'] : [])];
+}
+
 function switchSettingsTab(tab, render = true) {
   if (CONTA_MOVED.includes(tab)) { openConta(tab); return; }
   // A Equipa está na Área do proprietário.
   if (tab === 'equipa') { AppModules.proprietario.open('equipa'); return; }
-  settingsTab = ['gcal', 'database', 'operations', 'emails', 'fornecedores', 'payments'].includes(tab) ? tab : 'gcal';
+  settingsTab = settingsTabs().includes(tab) ? tab : 'gcal';
   AppModules.core.SS.set('settings:tab', settingsTab);
   settingsSectionOpen = true;
   applySettingsTab();
@@ -389,12 +410,13 @@ function applySettingsTab() {
 }
 
 function renderSettingsView() {
-  if (settingsTab === 'equipa') settingsTab = 'gcal';
+  if (!settingsTabs().includes(settingsTab)) settingsTab = 'gcal';
   applySettingsTab();
   AppUI.enhanceSelects(document.getElementById('view-definicoes'));
   AppUI.refreshDropdowns(document.getElementById('view-definicoes'));
   if (settingsTab === 'payments') AppModules.definicoes.loadPaymentPolicy();
-  if (settingsTab === 'gcal') { loadCalendarStatus(); loadGmailStatus(); loadGoogleTasksStatus(); }
+  if (settingsTab === 'siba') AppModules.core.ensureFeature('siba').then(ok => { if (ok) AppModules.siba.loadConfig(); });
+  if (settingsTab === 'gcal') { loadCalendarStatus(); if (AppModules.core.canManage()) { loadGmailStatus(); loadGoogleTasksStatus(); } }
   if (settingsTab === 'database' && typeof AppModules.core.initExportReminderControls === 'function') AppModules.core.initExportReminderControls();
   if (settingsTab === 'operations' && typeof AppModules.core.loadAutoTaskSettings === 'function') AppModules.core.loadAutoTaskSettings();
   if (settingsTab === 'emails' && typeof AppModules.definicoes.loadEmailTemplates === 'function') AppModules.definicoes.loadEmailTemplates();
@@ -461,6 +483,8 @@ function renderContaView() {
 // de qualquer reserva, por isso são lidos no arranque e não com a vista de
 // Alojamentos. O editor da tabela vive em features/alojamentos/.
 async function loadServicos() {
+  // Só servem para calcular valores, que o funcionário não vê.
+  if (!AppModules.core.canSeeMoney()) return;
   try {
     const res = await AppModules.core.apiGet('/api/accommodations/settings');
     AppModules.core.servicosData = res.data || AppModules.core.servicosData;
@@ -580,6 +604,7 @@ function toggleSidebarCollapse() {
 }
 
 // ── GMAIL ──
+const GMAIL_OWNER_NOTE = 'Só o proprietário pode ligar ou desligar o Gmail.';
 async function loadGmailStatus() {
   try {
     const res = await AppModules.core.apiGet('/auth/google-email/status');
@@ -595,6 +620,7 @@ async function loadGmailStatus() {
     const connectBtn    = document.getElementById('gmail-connect-btn');
     const disconnectBtn = document.getElementById('gmail-disconnect-btn');
     const testBtn       = document.getElementById('gmail-test-btn');
+    // Ligar e desligar é do proprietário (data-owner-only); o gestor vê a nota.
     if (connectBtn)    connectBtn.style.display    = connected ? 'none' : '';
     if (disconnectBtn) disconnectBtn.style.display = connected ? ''     : 'none';
     if (testBtn)       testBtn.style.display       = connected ? ''     : 'none';
@@ -642,7 +668,8 @@ async function testGmail() {
     }
   } catch (err) {
     const payload = err?.payload;
-    AppModules.core.toast('❌ ' + (payload?.error || err?.message || 'Erro de ligação.'), 'error');
+    const semAcesso = payload?.needs_reauth && AppModules.core.currentUser?.role !== 'owner';
+    AppModules.core.toast('❌ ' + (semAcesso ? `A ligação ao Gmail expirou. ${GMAIL_OWNER_NOTE}` : payload?.error || err?.message || 'Erro de ligação.'), 'error');
     if (payload?.needs_reauth) await loadGmailStatus();
   } finally {
     AppUI.setButtonLoading(btn, false);

@@ -163,6 +163,12 @@ function _stripEmailChrome(html) {
 }
 
 let _invoiceNeedsReauth = false;
+// Voltar a autorizar o Gmail é do proprietário; o gestor fica só com o aviso.
+function reauthHtml() {
+  return AppModules.core.currentUser?.role === 'owner'
+    ? 'Para ver os emails recebidos, <a href="#" data-on-click="historico-prevent-default-e0d5cd5">re-autoriza o Gmail</a> com permissão de leitura.'
+    : `Falta a permissão de leitura para ver os emails recebidos. ${AppModules.core.GMAIL_OWNER_NOTE}`;
+}
 function _renderInvoiceMessages(area, needsReauth) {
   _invoiceNeedsReauth = !!needsReauth;
   if (!AppModules.invoice._invoiceCurrentMessages.length) {
@@ -170,7 +176,7 @@ function _renderInvoiceMessages(area, needsReauth) {
       <div class="invoice-msgs-empty">
         <i data-lucide="mail-open" style="width:32px;height:32px;opacity:.25;"></i>
         <p>Sem mensagens ainda.</p>
-        ${needsReauth ? "<p class=\"imb-reauth\">Para ver os emails recebidos, <a href=\"#\" data-on-click=\"historico-prevent-default-e0d5cd5\">re-autoriza o Gmail</a> com permissão de leitura.</p>" : ''}
+        ${needsReauth ? `<p class="imb-reauth">${reauthHtml()}</p>` : ''}
       </div>`;
     return;
   }
@@ -225,7 +231,7 @@ function _renderInvoiceMessages(area, needsReauth) {
   }).join('');
 
   if (needsReauth) {
-    area.insertAdjacentHTML('afterbegin', "\n      <div class=\"imb-reauth-banner\">\n        <i data-lucide=\"alert-circle\" style=\"width:14px;height:14px;\"></i>\n        Para ver os emails recebidos, <a href=\"#\" data-on-click=\"historico-prevent-default-e0d5cd5\">re-autoriza o Gmail</a> com permissão de leitura.\n      </div>");
+    area.insertAdjacentHTML('afterbegin', "\n      <div class=\"imb-reauth-banner\">\n        <i data-lucide=\"alert-circle\" style=\"width:14px;height:14px;\"></i>\n        " + reauthHtml() + "\n      </div>");
   }
 }
 

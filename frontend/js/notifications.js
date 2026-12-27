@@ -91,6 +91,8 @@ function getExportReminderNotifications() {
   const reminders = getExportReminders();
   const now = Date.now();
   return Object.entries(reminders)
+    // O lembrete fica no aparelho: o de alojamentos e o da cópia são da gestão.
+    .filter(([key]) => AppModules.core.canManage() || /^(reservas|hospedes)_/.test(key))
     .filter(([key, item]) => EXPORT_REMINDER_DEFS[key] && item?.interval_days && Date.parse(item.next_due_at || 0) <= now)
     .map(([key, item]) => ({
       type: 'export_reminder',
@@ -160,11 +162,15 @@ function renderNotifBadge() {
   if (bell) bell.classList.toggle('notif-bell--urgent', hasHigh);
 }
 
+// Cada aviso do SIBA abre a página com o filtro certo (siba/pagina.js).
+const SIBA_FILTERS = { siba_overdue: 'prazo', siba_due: 'prazo', siba_rejected: 'recusados', siba_uncertain: 'confirmar', siba_review: 'alterados' };
+
 function notificationClickAttr(n) {
   if (n.type === 'export_reminder') return "data-on-click=\"notifications-close-notif-0782c93\"";
   // Configuração por terminar não tem reserva: abre o alojamento.
   if (n.type === 'ownership_transfer') return `${AppActions.attrs("click", "notifications-open-ownership", [])}`;
   if (n.type === 'config_incomplete' || n.type === 'email_held') return `${AppActions.attrs("click", "notifications-open-accommodation", [String(n.accommodation_id ?? ''), String(n.settings_tab ?? '')])}`;
+  if (SIBA_FILTERS[n.type]) return `${AppActions.attrs("click", "notifications-open-siba", [n.type])}`;
   return `${AppActions.attrs("click", "notifications-notif-go-to-0365e4e", [String((n.reservation_id) ?? '')])}`;
 }
 
@@ -376,6 +382,12 @@ function notifActionsHtml(n) {
             <i data-lucide="key-round"></i> Ver o pedido
           </button>
         </span>
+      ` : SIBA_FILTERS[n.type] ? `
+        <span class="notifications-page-actions">
+          <button class="btn btn-primary btn-sm" ${AppActions.attrs("click", "notifications-open-siba", [n.type])}>
+            <i data-lucide="landmark"></i> Abrir o SIBA
+          </button>
+        </span>
       ` : n.type === 'email_held' || n.type === 'config_incomplete' ? `
         <span class="notifications-page-actions">
           <button class="btn btn-primary btn-sm" ${AppActions.attrs("click", "notifications-open-accommodation", [String(n.accommodation_id ?? ''), String(n.settings_tab ?? '')])}>
@@ -384,6 +396,15 @@ function notifActionsHtml(n) {
           ${n.reservation_id ? `<button class="btn btn-ghost btn-sm" ${AppActions.attrs("click", "notifications-notif-go-to-0365e4e", [String(n.reservation_id)])}>
             <i data-lucide="chevron-right"></i> Ver a reserva
           </button>` : ''}
+        </span>
+      ` : n.type === 'double_booking' ? `
+        <span class="notifications-page-actions">
+          <button class="btn btn-primary btn-sm" ${AppActions.attrs("click", "notifications-notif-go-to-0365e4e", [String(n.reservation_id ?? '')])}>
+            <i data-lucide="chevron-right"></i> Ver a reserva
+          </button>
+          <button class="btn btn-ghost btn-sm" ${AppActions.attrs("click", "notifications-open-accommodation", [String(n.accommodation_id ?? ''), 'ligacoes'])}>
+            <i data-lucide="calendar-sync"></i> Ver os calendários
+          </button>
         </span>
       ` : n.type === 'email_ready' ? `
         <span class="notifications-page-actions">
@@ -524,7 +545,8 @@ async function openAccommodationFromNotif(accommodationId, settingsTab = '') {
   if (!accommodationId) return;
   closeNotif();
   await AppModules.core.showView('alojamentos');
-  AppModules.alojamentos.openAlojamento(accommodationId, 'info');
+  await AppModules.alojamentos.openAlojamento(accommodationId, 'info');
+  if (settingsTab === 'ligacoes') AppModules.alojamentos.showIcalCard();
 }
 
 // Envio incerto: só a equipa, depois de verificar a pasta Enviados do Gmail,
@@ -586,6 +608,7 @@ AppActions.register({
   "notifications-resolve-email-retry-9b3e5f0": (el, event, args) => { resolveEmailDelivery(args[0], args[1], 'retry') },
   "notifications-email-hold-send": (el, event, args) => { event.stopPropagation(); resolveEmailHold(args[0], args[1], 'send') },
   "notifications-email-hold-dismiss": (el, event, args) => { event.stopPropagation(); resolveEmailHold(args[0], args[1], 'dismiss') },
+  "notifications-open-siba": (el, event, args) => { closeNotif(); AppUI.closeSheets(); return AppModules.core.abrirSiba(SIBA_FILTERS[args[0]]); },
   "notifications-open-accommodation": (el, event, args) => { openAccommodationFromNotif(args[0], args[1]) },
   // Pedido de transferência de propriedade: aceitar ou recusar na Área do proprietário.
   "notifications-open-ownership": () => { closeNotif(); AppModules.core.closeSideDrawer?.(); return AppModules.proprietario.open(); },

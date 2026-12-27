@@ -21,7 +21,8 @@
 <!-- Ícones iOS (usar /icons/icon-*.png quando os ficheiros existirem) -->
 <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="favicon.png?v=2">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/vendor/fontes/playfair-display-6.0.0.css">
+<link rel="stylesheet" href="/css/vendor/fontes/dm-sans-6.0.0.css">
 <link rel="stylesheet" href="css/styles.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -41,7 +42,7 @@
 <!-- V2: aspetos Clássico e Vidro (Definições → Aparência). O script carrega o
      CSS da V2 só para quem escolheu um aspeto novo; a V1 não é afetada. -->
 <script src="js/domain/appearance.js"></script>
-<script src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.min.js" integrity="sha384-bdZtphetAEBgkGZvhZXOFDWc55tHGLqaSo1f4qZtgvEiolEBqlJ9u6FTk+CoLfj0" crossorigin="anonymous"></script>
+<script src="/js/vendor/lucide-1.17.0.min.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">Saltar para o conteúdo principal</a>
@@ -244,7 +245,7 @@
             <i data-lucide="chevron-down" style="width:13px;height:13px;"></i>
           </button>
           <div class="quick-action-menu" id="quick-action-menu" style="display:none;">
-            <button type="button" data-on-click="index-quick-action-nova-reserva-58ab5e7">
+            <button type="button" data-manager-only="true" data-on-click="index-quick-action-nova-reserva-58ab5e7">
               <i data-lucide="clipboard-plus"></i> Nova reserva
             </button>
             <button type="button" data-on-click="index-quick-action-novo-evento-0c85031">
@@ -318,12 +319,12 @@
                 <div class="quick-label">Check-out</div>
                 <div class="quick-sub" id="qk-checkout">— hóspedes</div>
               </div>
-              <div class="quick-item m-card" data-on-click="index-go-to-pending-payments-c2f6a92">
+              <div class="quick-item m-card" data-manager-only="true" data-on-click="index-go-to-pending-payments-c2f6a92">
                 <div class="quick-icon"><i data-lucide="receipt"></i></div>
                 <div class="quick-label">Pagamentos</div>
                 <div class="quick-sub" id="qk-payments">— pendentes</div>
               </div>
-              <div class="quick-item m-card" data-on-click="index-quick-scan-receipt-from-dashboard-b9248c4">
+              <div class="quick-item m-card" data-manager-only="true" data-on-click="index-quick-scan-receipt-from-dashboard-b9248c4">
                 <div class="quick-icon"><i data-lucide="scan-line"></i></div>
                 <div class="quick-label">Registar Despesa</div>
                 <div class="quick-sub">Foto do talão</div>
@@ -333,7 +334,7 @@
 
           <div id="dash-desktop" class="dashboard-desktop-layout">
             <div class="kpi-grid dashboard-kpi-grid">
-              <div class="kpi-card dashboard-kpi-card">
+              <div class="kpi-card dashboard-kpi-card" data-manager-only="true">
                 <div class="kpi-label" title="Valor das reservas não canceladas">Total Reservado</div>
                 <div class="kpi-value" id="kpi-faturado">€—</div>
                 <div class="kpi-sub" id="kpi-financial-details" title="Com fatura: reservas não canceladas com número de fatura. Recebido: pagamentos registados, incluindo reservas canceladas.">Com fatura: — · Recebido: —</div>
@@ -440,6 +441,10 @@
 
       <!-- ══ HÓSPEDES ══ -->
       <div class="view" id="view-hospedes" data-v2>
+      </div>
+
+      <!-- ══ SIBA (boletins de alojamento) ══ -->
+      <div class="view" id="view-siba" data-v2>
       </div>
 
       <!-- ══ INVOICE ══ -->
@@ -986,6 +991,10 @@
           <div class="form-group resf-optional-field">
             <label for="f-cidade" class="form-label">Localidade</label>
             <input class="form-control" id="f-cidade" placeholder="Lisboa" autocomplete="off">
+          </div>
+          <div class="form-group resf-optional-field">
+            <label for="f-residencia" class="form-label">País de residência</label>
+            <select class="form-control" id="f-residencia"></select>
           </div>
         </div>
 

@@ -57,6 +57,7 @@ html[data-look] .v2k-orgs .user-menu-role { color: var(--v2-muted); font-size: 1
 
 /* ── Criar ── */
 html[data-look] .v2c-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+html[data-look] .v2c-grid.is-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-look] .v2c-tile { display: grid; justify-items: center; gap: 8px; padding: 14px 6px; border: 1px solid var(--v2-line); border-radius: 18px; background: var(--v2-surface);
   color: var(--v2-ink); font: 600 13px var(--v2-font); text-align: center; cursor: pointer; }
 html[data-look] .v2c-tile > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; }

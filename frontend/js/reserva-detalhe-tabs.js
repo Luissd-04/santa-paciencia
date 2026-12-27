@@ -289,7 +289,9 @@ function rdv2RenderTimeline(entries) {
 
   const fmtWhen = iso => window.ReservationDates.formatDateTime(iso);
 
-  const items = entries.map(h => {
+  // Uma alteração só de valores chega à equipa sem campos: não há nada a mostrar.
+  const visible = entries.filter(h => AppModules.core.canSeeMoney() || h.action !== 'updated' || !['[]', '', 'null'].includes(String(typeof h.changes === 'string' ? h.changes : JSON.stringify(h.changes || []))));
+  const items = visible.map(h => {
     const meta = RDV2_ACTION_META[h.action] || { icon: 'circle-dot', label: AppModules.core.escapeHtml(h.action || '—') };
     let changes = [];
     try { changes = typeof h.changes === 'string' ? JSON.parse(h.changes || '[]') : (h.changes || []); } catch {}

@@ -32,7 +32,7 @@ function renderGuestReservationsHistory(g) {
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:12px;color:var(--cinza);">${AppModules.core.formatDate(r.check_in)} → ${AppModules.core.formatDate(r.check_out)}</span>
-          <b>${ReservationMoney.format(r.total_amount||0)}</b>
+          ${AppModules.core.canSeeMoney() ? `<b>${ReservationMoney.format(r.total_amount||0)}</b>` : ''}
           ${AppModules.core.badgeEstado(r.status)}
         </div>
       </div>`).join('')}`;
@@ -49,6 +49,8 @@ function populateGuestEditSelects() {
   if (birthCountrySel) birthCountrySel.innerHTML = countryOptions('— Sem país —');
   const residenceCountrySel = document.getElementById('gedit-residence-country');
   if (residenceCountrySel) residenceCountrySel.innerHTML = countryOptions('— Sem país —');
+  const issuerSel = document.getElementById('gedit-doc-issuer');
+  if (issuerSel) issuerSel.innerHTML = countryOptions('— Sem país —');
   // Phone prefix dropdown — built from DIAL_COUNTRIES defined in reserva-wizard.js
   const prefixSel = document.getElementById('gedit-tel-prefix');
   if (prefixSel && typeof AppModules.reservas.DIAL_COUNTRIES !== 'undefined') {
@@ -60,6 +62,7 @@ function populateGuestEditSelects() {
     AppUI.enhanceSelect(countrySel, { placeholder: 'País' });
     AppUI.enhanceSelect(birthCountrySel, { placeholder: 'País de nascimento' });
     AppUI.enhanceSelect(residenceCountrySel, { placeholder: 'País de residência' });
+    AppUI.enhanceSelect(issuerSel, { placeholder: 'País emissor' });
     AppUI.enhanceSelect(prefixSel, { placeholder: '+351' });
     AppUI.enhanceSelect(document.getElementById('gedit-doc-type'), { placeholder: 'Tipo de documento' });
   }
@@ -85,11 +88,15 @@ async function openGuestEdit(id, opts = {}) {
     document.getElementById('gedit-city').value         = g.city || '';
     const setValue = (id, value) => {
       const el = document.getElementById(id);
-      if (el) el.value = value || '';
+      if (!el) return;
+      // País gravado fora desta lista (pré-check-in, SIBA): sem isto perdia-se ao guardar.
+      if (el.tagName === 'SELECT' && value && ![...el.options].some(o => o.value === value)) el.add(new Option(value, value));
+      el.value = value || '';
     };
     setValue('gedit-birth-city', g.birth_city);
     setValue('gedit-birth-country', g.birth_country);
     setValue('gedit-residence-country', g.residence_country);
+    setValue('gedit-doc-issuer', g.document_issuer_country);
     setValue('gedit-company', g.company);
     setValue('gedit-company-nif', g.company_nif);
     setValue('gedit-notes', g.notes);
@@ -104,8 +111,7 @@ async function openGuestEdit(id, opts = {}) {
     if (docNum) docNum.value = g.document_number || '';
 
     // Country
-    const countrySel = document.getElementById('gedit-country');
-    if (countrySel) countrySel.value = g.country || g.nationality || '';
+    setValue('gedit-country', g.country || g.nationality);
 
     // Phone: split into prefix + number
     const rawPhone = g.phone || '';
@@ -226,6 +232,7 @@ async function saveGuestEdit() {
       nif:             document.getElementById('gedit-nif').value.trim()  || null,
       document_type:   document.getElementById('gedit-doc-type')?.value   || null,
       document_number: document.getElementById('gedit-doc-number')?.value.trim() || null,
+      document_issuer_country: document.getElementById('gedit-doc-issuer')?.value || null,
       nationality: country || null,
       country: country || null,
       birth_city:      document.getElementById('gedit-birth-city')?.value.trim()    || null,

@@ -2,11 +2,16 @@
 (() => {
 AppModules.define('bloqueios', {
   blockBandsHtml: { get: () => blockBandsHtml },
+  dayBlocksHtml: { get: () => dayBlocksHtml },
+  dayBlockTitle: { get: () => dayBlockTitle },
   ensureBlocksLoaded: { get: () => ensureBlocksLoaded },
+  hasImportedBlockOn: { get: () => hasImportedBlockOn },
   isDateBlockedAnywhere: { get: () => isDateBlockedAnywhere },
   isDateBlockedForAccommodation: { get: () => isDateBlockedForAccommodation },
   openBlockFromCalendar: { get: () => openBlockFromCalendar },
   openBlockModal: { get: () => openBlockModal },
+  refreshBlocks: { get: () => refreshBlocks },
+  reloadBlocks: { get: () => reloadBlocks },
   renderAccommodationBlocks: { get: () => renderAccommodationBlocks },
 });
 
@@ -18,22 +23,44 @@ let accommodationBlocks = [];
 let blocksLoaded = false;
 
 async function loadBlocks() {
+  // Os bloqueios são da gestão (403 para o funcionário).
+  if (!AppModules.core.canManage()) { accommodationBlocks = []; return accommodationBlocks; }
   try {
     const res = await AppModules.core.apiGet('/api/accommodations/blocks');
     accommodationBlocks = res.data || [];
   } catch (e) {
-    accommodationBlocks = [];
+    // Fica o que já estava à vista.
   }
   blocksLoaded = true;
   return accommodationBlocks;
 }
 
 // Os bloqueios chegam com a primeira vista que os desenha (calendário ou ficha
-// do alojamento) e ficam em memória até ao fim da sessão.
+// do alojamento) e ficam em memória; reloadBlocks() volta a pedi-los.
 async function ensureBlocksLoaded() {
   if (blocksLoaded) return accommodationBlocks;
   return loadBlocks();
 }
+
+// Volta a pedir os que já tinham sido carregados (a equipa não os recebe).
+async function refreshBlocks() {
+  if (blocksLoaded && AppModules.core.currentUser?.role !== 'staff') await loadBlocks();
+}
+
+// Depois de uma sincronização: pede de novo e redesenha o que estiver aberto.
+async function reloadBlocks() {
+  if (!blocksLoaded) return;
+  await refreshBlocks();
+  if (document.getElementById('view-calendario')?.classList.contains('active')) AppModules.calendario.renderCalView?.();
+  const editingId = document.getElementById('aloj-editing-id')?.value;
+  if (editingId) renderAccommodationBlocks(editingId);
+}
+
+// ── Bloqueios importados do Airbnb e do Booking.com ──
+// Só de leitura: mudam-se na plataforma de onde vieram.
+const originName = b => AppModules.core.channelLabel(b.source);
+// «Airbnb · Reserva» (o servidor dá o motivo como «Reserva no Airbnb»).
+const originLabel = b => [originName(b), (b.reason || '').replace(` no ${originName(b)}`, '')].filter(Boolean).join(' · ');
 
 function blkFmt(iso) {
   const d = new Date(`${iso}T12:00:00`);
@@ -92,12 +119,14 @@ function blockBandsHtml(accId, yearStart, totalDays, dayW) {
     const width = right - left;
     if (right <= 0 || left >= totalWidth || width <= 0) return '';
     const label = b.inherited
-      ? AppModules.core.escapeHtml(b.accommodation_name || 'Alojamento inteiro')
-      : (b.reason ? AppModules.core.escapeHtml(b.reason) : 'Bloqueado');
-    const title = b.inherited
+      ? AppModules.core.escapeHtml([b.accommodation_name || 'Alojamento inteiro', b.imported ? originName(b) : ''].filter(Boolean).join(' · '))
+      : AppModules.core.escapeHtml(b.imported ? originLabel(b) : (b.reason || 'Bloqueado'));
+    const title = b.imported
+      ? AppModules.core.escapeHtml(`🔒 ${[b.inherited ? b.accommodation_name : '', originLabel(b)].filter(Boolean).join(' · ')}: ${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}`)
+      : b.inherited
       ? `🔒 Bloqueado via ${AppModules.core.escapeHtml(b.accommodation_name || 'alojamento')}: ${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}${b.reason ? ' · ' + AppModules.core.escapeHtml(b.reason) : ''}`
       : `🔒 Bloqueado: ${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}${b.reason ? ' · ' + AppModules.core.escapeHtml(b.reason) : ''}`;
-    return `<div class="tl-block-blocked${b.inherited ? ' tl-block-blocked--inherited' : ''}" style="left:${left}px;width:${width}px;"
+    return `<div class="tl-block-blocked${b.inherited ? ' tl-block-blocked--inherited' : ''}${b.imported ? ' tl-block-blocked--imported' : ''}" style="left:${left}px;width:${width}px;"
                  title="${title}"
                  ${AppActions.attrs("click", "blocks-stop-propagation-85e9e28", [String((b.id) ?? '')])}>
       <span class="tl-block-blocked-label">🔒 ${label}</span>
@@ -108,9 +137,51 @@ function blockBandsHtml(accId, yearStart, totalDays, dayW) {
 // Abrir o bloqueio que cobre uma data (clique num dia bloqueado do calendário).
 // Com filtro de suite ativa usa os bloqueios efetivos dessa suite; senão, qualquer um.
 function openBlockFromCalendar(iso, accId = '') {
-  const candidates = (accId ? effectiveBlocksForAccommodation(accId) : accommodationBlocks)
-    .filter(b => b.start_date <= iso && b.end_date >= iso);
-  if (candidates.length) openBlockEditModal(candidates[0].id);
+  const candidates = blocksOn(iso, accId);
+  if (candidates.some(b => b.imported)) openBlocksDialog(candidates, iso);
+  else if (candidates.length) openBlockEditModal(candidates[0].id);
+}
+
+function blocksOn(iso, accId = '') {
+  return (accId ? effectiveBlocksForAccommodation(accId) : accommodationBlocks).filter(b => b.start_date <= iso && b.end_date >= iso);
+}
+const hasImportedBlockOn = (iso, accId = '') => blocksOn(iso, accId).some(b => b.imported);
+
+// Dica do dia bloqueado no mês.
+function dayBlockTitle(iso, accId = '') {
+  const imported = blocksOn(iso, accId).filter(b => b.imported);
+  return imported.length ? `🔒 ${imported.map(b => `${b.accommodation_name || 'Alojamento'}: ${originLabel(b)}`).join(', ')}` : '🔒 Data bloqueada — clique para editar';
+}
+
+// Uma linha por bloqueio: alojamento, origem ou motivo, e datas.
+function blockRowHtml(b) {
+  const esc = AppModules.core.escapeHtml;
+  return `<div><div class="aloj-block-dates">${esc(b.accommodation_name || 'Alojamento')}</div>
+      <div class="aloj-block-reason">${esc(b.imported ? originLabel(b) : (b.reason || 'Bloqueado'))} · ${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}</div></div>`;
+}
+
+// Painel do dia (V2) e agenda do telemóvel.
+function dayBlocksHtml(iso, accId = '') {
+  return blocksOn(iso, accId).map(b => `<button type="button" class="aloj-block-row agenda-block" ${AppActions.attrs('click', 'blocks-stop-propagation-85e9e28', [String(b.id)])}>
+      ${blockRowHtml(b)}${AppModules.core.lcIcon('lock', 15)}</button>`).join('');
+}
+
+// Ver bloqueios importados. `iso`: veio de um dia do calendário, onde pode
+// haver outros alojamentos livres (daí o botão da nova reserva).
+function openBlocksDialog(blocks, iso = '') {
+  const esc = AppModules.core.escapeHtml;
+  const names = [...new Set(blocks.filter(b => b.imported).map(originName))];
+  const [first] = blocks;
+  const overlay = AppUI.openDialog({
+    title: iso ? `Bloqueios de ${blkFmt(iso)}` : esc(originLabel(first)),
+    body: `${blocks.map(b => `<div class="aloj-block-row">${blockRowHtml(b)}${b.imported ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-blk-edit="${esc(b.id)}">Editar</button>`}</div>`).join('')}
+      <p class="aloj-block-reason">O que veio do ${esc(names.join(' ou do '))} muda-se lá e chega aqui na sincronização seguinte. Se for uma reserva, registe-a com esse canal e as mesmas datas para juntar os dados do hóspede.</p>`,
+    footer: `<button type="button" class="btn btn-ghost" data-dialog-close>Fechar</button>
+      ${iso ? '<button type="button" class="btn btn-primary" data-blk-new>Nova reserva</button>' : ''}`,
+  });
+  overlay.querySelectorAll('[data-blk-edit]').forEach(btn => { btn.onclick = () => { AppUI.closeDialog(overlay); openBlockEditModal(btn.dataset.blkEdit); }; });
+  const add = overlay.querySelector('[data-blk-new]');
+  if (add) add.onclick = () => { AppUI.closeDialog(overlay); AppModules.reservas.openModalFromCalendar(iso); };
 }
 
 // ── Modal de criação de bloqueio (programático, self-contained) ──
@@ -175,6 +246,7 @@ function openBlockModal(prefillAccId = '', prefillStart = '') {
 function openBlockEditModal(blockId) {
   const b = accommodationBlocks.find(x => x.id === blockId);
   if (!b) return;
+  if (b.imported) { openBlocksDialog([b]); return; }
   const accName = b.accommodation_name
     || (typeof AppModules.core.accommodations !== 'undefined' ? AppModules.core.accommodations.find(a => a.id === b.accommodation_id)?.name : '')
     || 'Alojamento';
@@ -254,7 +326,13 @@ function renderAccommodationBlocks(accId) {
   if (!wrap) return;
   const list = blocksForAccommodation(accId);
   const rows = list.length
-    ? list.map(b => `
+    ? list.map(b => b.imported ? `
+        <div class="aloj-block-row">
+          <div>
+            <div class="aloj-block-dates">${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}</div>
+            <div class="aloj-block-reason">${AppModules.core.escapeHtml(originLabel(b))} · Muda-se no ${AppModules.core.escapeHtml(originName(b))}.</div>
+          </div>
+        </div>` : `
         <div class="aloj-block-row">
           <div style="cursor:pointer;" ${AppActions.attrs("click", "blocks-open-block-edit-modal-f1c3b14", [String((b.id) ?? '')])} title="Editar bloqueio">
             <div class="aloj-block-dates">${blkFmt(b.start_date)} → ${blkFmt(b.end_date)}</div>
@@ -274,6 +352,9 @@ AppActions.register({
   "blocks-confirm-delete-block-5fabfb9": (el, event, args) => { confirmDeleteBlock(args[0]) },
   "blocks-stop-propagation-85e9e28": (el, event, args) => { event.stopPropagation();openBlockEditModal(args[0]) },
 }, "click");
+
+// Importação automática ou alteração feita noutro separador.
+AppModules.core.onLive('events', reloadBlocks);
 
 // Limpeza da funcionalidade ao sair ou trocar de organização.
 AppModules.onReset('blocks.js', () => {

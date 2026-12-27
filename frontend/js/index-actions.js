@@ -154,6 +154,9 @@ AppActions.register({
   "index-switch-settings-tab-7a90904": (el, event, args) => { AppModules.core.switchSettingsTab('database') },
   "index-switch-settings-tab-4789cef": (el, event, args) => { AppModules.core.switchSettingsTab('operations') },
   "index-switch-settings-tab-cb9fcd7": (el, event, args) => { AppModules.core.switchSettingsTab('emails') },
+  "settings-open-siba": () => { AppModules.core.switchSettingsTab('siba') },
+  "hospedes-tab-siba": () => { AppModules.core.showView('siba') },
+  "hospedes-tab-lista": () => { AppModules.core.showView('hospedes') },
   "index-switch-settings-tab-a97cb74": (el, event, args) => { AppModules.core.switchSettingsTab('fornecedores') },
   // A Equipa e a cópia de segurança completa passaram para a Área do proprietário.
   "settings-open-proprietario-dados": (el, event) => { event.preventDefault(); AppModules.proprietario.open('dados') },
@@ -276,7 +279,7 @@ AppActions.register({
   "index-calc-total-8bcd488": (el, event, args) => { AppModules.reservas.calcTotal();AppModules.reservas.updateWizSummary() },
   "index-update-foreign-requirements-2ec6793": (el, event, args) => { AppModules.reservas.updateForeignRequirements() },
   "index-mobile-breakfast": (el) => { AppModules.reservas.setMobileBreakfast(el.checked) },
-  "index-mobile-canal-change": () => { AppModules.reservas.renderMobileStay() },
+  "index-mobile-canal-change": () => { AppModules.reservas.renderMobileStay(); AppModules.reservas.fetchSuiteAvailability() },
 }, "change");
 
 AppActions.register({

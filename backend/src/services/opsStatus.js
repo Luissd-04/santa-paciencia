@@ -8,6 +8,10 @@ function one(sql, ...params) {
   try { return db.prepare(sql).get(...params); } catch { return null; }
 }
 
+function failingFeeds(organizationId) {
+  try { return require('./icalSync').failingFeeds(organizationId); } catch { return null; }
+}
+
 function opsStatus(organizationId, { includeUploads = false } = {}) {
   const dbPath = process.env.DB_PATH && process.env.DB_PATH !== ':memory:' ? path.resolve(process.env.DB_PATH) : null;
   const size = file => { try { return fs.statSync(file).size; } catch { return 0; } };
@@ -38,12 +42,16 @@ function opsStatus(organizationId, { includeUploads = false } = {}) {
         FROM google_calendar_queue WHERE organization_id = ?`, organizationId),
       tasks_cleanup_queue: one('SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM google_task_cleanup_queue WHERE organization_id = ?', organizationId),
     },
+    // Calendários do Airbnb e do Booking.com sem importar há mais de 6 horas.
+    ical: { failing_over_6h: failingFeeds(organizationId) },
     payments: {
       stripe_stuck_over_1h: one(`SELECT COUNT(*) AS n FROM stripe_payment_attempts WHERE organization_id = ?
         AND state IN ('creating', 'processing') AND updated_at < datetime('now', '-1 hour')`, organizationId)?.n ?? null,
       cancellations_manual_review: one(`SELECT COUNT(*) AS n FROM reservations WHERE organization_id = ?
         AND json_valid(policy_cancellation_json) AND json_extract(policy_cancellation_json, '$.state') = 'manual_review'`, organizationId)?.n ?? null,
     },
+    // Boletins de alojamento (só contagens).
+    siba: organizationId ? require('./sibaQueue').attention(organizationId) : null,
   };
   if (includeUploads) {
     const { count, bytes } = require('./uploadOrphans').findOrphans();

@@ -41,6 +41,7 @@ function migrateIntegrity(db) {
 function runMigrations(db) {
   migrateIntegrity(db);
   migrateTouristTaxExemption(db);
+  migrateGuestLanguage(db);
   migrateListIndexes(db);
   migrateAuthScheduler(db);
   migrateGoogleTaskCleanupQueue(db);
@@ -74,8 +75,10 @@ function runMigrations(db) {
   migratePlatformAlerts(db);
   require('./migrations-guest-journey')(db);
   require('./migrations-image-crops')(db);
+  require('./migrations-ical')(db);
   // Uma migração por funcionalidade da plataforma, cada uma no seu ficheiro.
   for (const name of ['plans', 'tasks', 'announcements', 'console-c', 'departments', 'roles', 'device-daily', 'revisions', 'support-org-number', 'owner-area']) require(`./migrations-platform/${name}`)(db);
+  require('./migrations-siba')(db);
   db.exec(`CREATE TABLE IF NOT EXISTS audit_events (
     id TEXT PRIMARY KEY,
     organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
@@ -747,6 +750,32 @@ function migrateTouristTaxExemption(db) {
     }
     if (!db.pragma('table_info(reservations)').some(c => c.name === 'children_ages')) {
       db.exec('ALTER TABLE reservations ADD COLUMN children_ages TEXT');
+    }
+    db.prepare('INSERT INTO schema_migrations(id) VALUES(?)').run(id);
+  }).immediate();
+}
+
+// Língua do hóspede na reserva (código ISO: páginas públicas, emails e Stripe).
+// Sem CHECK: o SQLite não o altera depois, e as línguas aceites estão numa só
+// lista, em services/guestLanguage.js. As reservas existentes ficam em
+// português; cópias de segurança antigas, sem a coluna, também. A origem
+// ('choice' | 'browser' | 'guess') diz se um palpite melhor a pode mudar: vazia,
+// nas reservas existentes, não.
+function migrateGuestLanguage(db) {
+  const id = '20261126_guest_language';
+  if (db.prepare('SELECT 1 FROM schema_migrations WHERE id=?').get(id)) return;
+  db.transaction(() => {
+    if (!db.pragma('table_info(reservations)').some(c => c.name === 'guest_language')) {
+      db.exec("ALTER TABLE reservations ADD COLUMN guest_language TEXT NOT NULL DEFAULT 'pt'");
+    }
+    if (!db.pragma('table_info(reservations)').some(c => c.name === 'guest_language_source')) {
+      db.exec("ALTER TABLE reservations ADD COLUMN guest_language_source TEXT NOT NULL DEFAULT ''");
+    }
+    // Línguas em que a organização guardou uma tradução sua desde que as
+    // traduções passaram a ser enviadas («en,fr»). Os rascunhos anteriores
+    // ficam guardados, mas não seguem para os hóspedes.
+    if (!db.pragma('table_info(organization_email_templates)').some(c => c.name === 'own_translations')) {
+      db.exec("ALTER TABLE organization_email_templates ADD COLUMN own_translations TEXT NOT NULL DEFAULT ''");
     }
     db.prepare('INSERT INTO schema_migrations(id) VALUES(?)').run(id);
   }).immediate();

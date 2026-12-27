@@ -75,6 +75,7 @@ function imgAttrs(url, { maxWidth, sizes = '100vw' } = {}) {
   return RI.attrs(safe, { maxWidth, sizes });
 }
 
+const { t } = window.GuestI18n;
 const searchParams = new URLSearchParams(location.search);
 
 const state = {
@@ -93,9 +94,9 @@ const state = {
 const $ = id => document.getElementById(id);
 
 const DOC_TYPES = [
-  { value: 'cc', label: 'Cartão de Cidadão' },
-  { value: 'passport', label: 'Passaporte' },
-  { value: 'other', label: 'Outro' }
+  { value: 'cc', get label() { return t('Cartão de Cidadão'); } },
+  { value: 'passport', get label() { return t('Passaporte'); } },
+  { value: 'other', get label() { return t('Outro'); } }
 ];
 
 const PHONE_CODES = [

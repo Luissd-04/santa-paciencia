@@ -26,7 +26,7 @@
                 <option value="">Todos os estados</option>
                 <option value="pre_reserva">Pré-reserva</option>
                 <option value="pendente">Pendentes</option>
-                <option value="aguardar_pagamento">Aguarda sinal</option>
+                <option value="aguardar_pagamento" data-status-label="aguardar_pagamento">Aguarda sinal</option>
                 <option value="confirmada">Confirmadas</option>
                 <option value="check_in">Check-in</option>
               </select>
@@ -52,7 +52,7 @@
                 <button class="cal-mode-btn active" data-range="14" data-on-click="index-set-timeline-range-425a0ca">Médio</button>
                 <button class="cal-mode-btn" data-range="30" data-on-click="index-set-timeline-range-23c3f3a">Pequeno</button>
               </div>
-              <button class="btn btn-ghost btn-sm" data-on-click="index-open-block-modal-35e136a" title="Bloquear datas de um alojamento">
+              <button class="btn btn-ghost btn-sm" data-manager-only="true" data-on-click="index-open-block-modal-35e136a" title="Bloquear datas de um alojamento">
                 <i data-lucide="lock"></i> Bloquear datas
               </button>
               <button type="button" class="btn btn-ghost btn-sm cal-day-panel-toggle" id="cal-day-panel-toggle" aria-controls="calendar-agenda-mobile" aria-pressed="true" aria-label="Painel do dia" title="Recolher o painel do dia" data-on-click="mes-agenda-toggle-day-panel">
@@ -70,7 +70,7 @@
             <div class="calendar-legend">
               <button class="legend-pill legend-confirmada" id="legend-confirmada" type="button" data-on-click="index-toggle-calendar-legend-filter-00e6bb2">Confirmada</button>
               <button class="legend-pill legend-pendente" id="legend-pendente" type="button" data-on-click="index-toggle-calendar-legend-filter-a60a470">Pendente</button>
-              <button class="legend-pill legend-aguarda" id="legend-aguarda" type="button" data-on-click="index-toggle-calendar-legend-filter-5c1d7a2">Aguarda sinal</button>
+              <button class="legend-pill legend-aguarda" id="legend-aguarda" data-status-label="aguardar_pagamento" type="button" data-on-click="index-toggle-calendar-legend-filter-5c1d7a2">Aguarda sinal</button>
               <span class="legend-mark legend-mark-in">Check-in feito</span>
               <span class="legend-mark legend-mark-out">Check-out feito</span>
             </div>
@@ -98,7 +98,7 @@
                 Próximo <i data-lucide="chevron-right"></i>
               </button>
               <div class="cll-title" id="cll-title"></div>
-              <button class="cll-pill" data-on-click="index-cal-land-block-shortcut-4b8b5d3">
+              <button class="cll-pill" data-manager-only="true" data-on-click="index-cal-land-block-shortcut-4b8b5d3">
                 <i data-lucide="lock"></i> Bloquear datas
               </button>
             </div>

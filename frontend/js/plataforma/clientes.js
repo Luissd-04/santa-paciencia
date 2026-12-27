@@ -18,7 +18,10 @@ const planName = org => (org.plan && typeof org.plan === 'object' ? org.plan.nam
 const isInactive = org => { const at = fmt.parseDate(org.last_activity_at)?.getTime(); return !at || at <= Date.now() - INACTIVE_MS; };
 const healthOf = org => state.health.get(String(org.id)) || null;
 
-const EXTRA = { risk: org => healthOf(org)?.risk === 'high', inactive: isInactive };
+// `at_risk` vem do servidor: a mesma conta de «Hoje» (sem demonstrações nem suspensas).
+const EXTRA = { risk: org => healthOf(org)?.at_risk === true, inactive: isInactive };
+// /plataforma/clientes?filtro=…: abre a lista já filtrada (ligações de «Hoje» e «Evolução»).
+const PRESETS = { risco: { extra: 'risk', sort: 'health' }, inativos: { extra: 'inactive' }, ativos: { filter: 'active' }, testes: { filter: 'trial' } };
 
 function filtered() {
   const term = state.search.trim().toLowerCase();
@@ -131,8 +134,8 @@ const page = {
     state.orgs = orgs;
     state.plans = plans;
     state.health = new Map(health.map(h => [String(h.organization_id), h]));
-    // Vindo da visão geral: abre já filtrada (uma só vez).
-    if (page.preset) { state.extra = EXTRA[page.preset] ? page.preset : ''; state.sort = page.preset === 'risk' ? 'health' : state.sort; state.filter = ''; state.search = ''; page.preset = ''; }
+    const preset = PRESETS[new URLSearchParams(location.search).get('filtro')];
+    if (preset) Object.assign(state, { extra: '', filter: '', search: '' }, preset);
     ctx.host.innerHTML = `<div class="pl-page">
       <div id="pl-cli-editor">${creationHtml()}</div>
       <div class="pl-toolbar">

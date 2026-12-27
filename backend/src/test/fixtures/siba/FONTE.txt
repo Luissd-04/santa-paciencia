@@ -1,0 +1,3 @@
+bal.xsd: esquema oficial do SIBA (UCFE), sem alterações.
+Origem: https://siba.ssi.gov.pt/ajuda/modos-de-envio/ (secção Web Services), descarregado em 26/12/2026.
+Só para os testes; a aplicação não o lê.

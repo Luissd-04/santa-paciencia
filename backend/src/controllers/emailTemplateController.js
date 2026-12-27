@@ -1,6 +1,6 @@
 const { db } = require('../config/database');
 const {
-  getEmailSettings, renderEmail, resolveAccommodationInheritance, BLOCK_NAMES, isDeliverableEmail,
+  getEmailSettings, renderEmail, templateContent, isCustomized, resolveAccommodationInheritance, BLOCK_NAMES, isDeliverableEmail,
 } = require('../services/emailService');
 
 const samples = require('../services/emailSamples');
@@ -9,6 +9,7 @@ const { sortTemplates } = samples;
 function getAll(req, res) {
   const orgId = req.user.organization_id;
   const defaults = require('../config/emailTemplateDefaults').TEMPLATES;
+  const translations = Object.entries(require('../config/emailTemplateTranslations'));
   const templates = db.prepare(`
     SELECT * FROM organization_email_templates
     WHERE organization_id = ?
@@ -16,8 +17,11 @@ function getAll(req, res) {
   `).all(orgId).map(t => ({
     ...t,
     // Texto diferente do original (o editor oferece «Repor o texto original»).
-    customized: Boolean(defaults[t.slug]) && (t.subject !== defaults[t.slug].subject || t.body !== defaults[t.slug].body),
+    customized: isCustomized(t),
     has_default: Boolean(defaults[t.slug]),
+    // Textos de origem noutras línguas, por código: o que o hóspede recebe
+    // quando a organização não tem tradução sua.
+    default_translations: Object.fromEntries(translations.filter(([, list]) => list[t.slug]).map(([lang, list]) => [lang, list[t.slug]])),
   }));
   const settings = getEmailSettings(null, orgId);
   const gmail = require('../config/googleEmail').getEmailConnectionInfo(orgId);
@@ -80,8 +84,17 @@ function update(req, res) {
     bcc, window_start, window_end,
   } = req.body;
 
+  // Só segue para os hóspedes a tradução que alguém alterou e guardou
+  // (os rascunhos antigos ficam de fora; ver templateContent).
+  const own = new Set(existing.own_translations.split(',').filter(Boolean));
+  for (const lang of LANGS) {
+    if (['subject', 'body'].some(field => typeof req.body[`${field}_${lang}`] === 'string' && req.body[`${field}_${lang}`] !== (existing[`${field}_${lang}`] || ''))) own.add(lang);
+  }
+  own.delete('pt');
+
   db.prepare(`
     UPDATE organization_email_templates SET
+      own_translations = ?,
       subject = COALESCE(?, subject),
       body = COALESCE(?, body),
       timing_offset = COALESCE(?, timing_offset),
@@ -101,7 +114,7 @@ function update(req, res) {
       updated_at = datetime('now')
     WHERE organization_id = ? AND slug = ?
   `).run(
-    subject ?? null, body ?? null,
+    [...own].join(','), subject ?? null, body ?? null,
     timing_offset !== undefined ? Number(timing_offset) : null,
     timing_unit ?? null, timing_direction ?? null, timing_event ?? null,
     active !== undefined ? (active ? 1 : 0) : null,
@@ -159,7 +172,7 @@ function resolveAccommodationContext(req) {
 // real. O estado é escolhido pelo utilizador para ver, por exemplo, como fica
 // uma reserva pendente.
 const baseUrl = req => `${req.protocol}://${req.get('host')}`;
-function buildPreviewContext(req) {
+function buildPreviewContext(req, lang = 'pt') {
   const orgId = req.user.organization_id;
   // Com uma reserva real: a mesma composição do envio (templateContext).
   const reservationId = req.body?.reservation_id;
@@ -170,12 +183,12 @@ function buildPreviewContext(req) {
       const raw = db.prepare('SELECT * FROM accommodations WHERE id = ? AND organization_id = ?').get(reservation.accommodation_id, orgId) || {};
       const accommodation = resolveAccommodationInheritance(raw, orgId);
       const extra = req.params.slug === 'cancelamento' ? { motivo_cancelamento: 'staff' } : {};
-      const context = require('../services/emailService').templateContext(req.params.slug, guest, reservation, accommodation, extra, orgId);
+      const context = require('../services/emailService').templateContext(req.params.slug, guest, { ...reservation, guest_language: lang }, accommodation, extra, orgId);
       return { ...context, reservation, accommodation };
     }
   }
   const accommodation = resolveAccommodationContext(req);
-  return { ...samples.previewContext(orgId, { baseUrl: baseUrl(req), status: req.body?.status, accommodation }), accommodation };
+  return { ...samples.previewContext(orgId, { baseUrl: baseUrl(req), status: req.body?.status, accommodation, lang }), accommodation };
 }
 
 // O que falta para o email sair (o mesmo critério do envio: emailReadiness).
@@ -197,6 +210,12 @@ function resolveDraft(req, template) {
   const hasDraft = typeof req.body?.body === 'string' || typeof req.body?.subject === 'string';
   const subject = typeof req.body?.subject === 'string' ? req.body.subject : storedSubject;
   const body = typeof req.body?.body === 'string' ? req.body.body : storedBody;
+
+  // Sem tradução própria: a de origem nessa língua, como no envio.
+  if (lang !== 'pt') {
+    const content = templateContent({ ...template, [`subject_${lang}`]: subject, [`body_${lang}`]: body, ...(hasDraft && { own_translations: lang }) }, lang);
+    if (content.lang === lang) return { lang, fallback_lang: null, missing_translation: false, subject: content.subject, body: content.body, from_draft: hasDraft };
+  }
 
   // Tradução em falta: não se inventa texto nem se envia um email vazio —
   // recorre-se ao português e diz-se explicitamente que foi isso que aconteceu.
@@ -229,7 +248,7 @@ function previewHtml(req, res) {
   if (!template) return res.status(404).json({ error: 'Template não encontrado' });
 
   const draft = resolveDraft(req, template);
-  const context = buildPreviewContext(req);
+  const context = buildPreviewContext(req, draft.missing_translation ? 'pt' : draft.lang);
   const { settings, vars, blocks } = context;
   const rendered = renderEmail({ subject: draft.subject, body: draft.body, vars, blocks, settings });
 
@@ -255,7 +274,7 @@ async function preview(req, res) {
   }
 
   const draft = resolveDraft(req, template);
-  const { settings, vars, blocks } = buildPreviewContext(req);
+  const { settings, vars, blocks } = buildPreviewContext(req, draft.missing_translation ? 'pt' : draft.lang);
   const rendered = renderEmail({ subject: draft.subject, body: draft.body, vars, blocks, settings });
 
   const { isEmailAuthenticated, getEmailConnectionInfo } = require('../config/googleEmail');

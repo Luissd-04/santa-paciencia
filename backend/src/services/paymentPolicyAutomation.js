@@ -135,7 +135,7 @@ async function sendNotice(r, kind) {
   if (kind === 'balance') {
     const plan = policy.planFor(r);
     deadline = r.balance_deadline || new Date(Math.max(Date.parse(plan.deadline), Date.now() + policy.policyFor(r).graceHours * 3600000)).toISOString();
-    extra = { prazo_pagamento: emailService.formatDateTimeLisbon(deadline) };
+    extra = { prazo_pagamento: { datetime: deadline } };
   }
   const sent = await emailService.sendTemplatedEmail(slug, { ...guest, email }, r, accommodation, extra);
   if (!sent?.id) return 'retry';

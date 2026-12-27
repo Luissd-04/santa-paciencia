@@ -45,15 +45,15 @@ function sampleReservation(orgId, overrides = {}) {
 // Variáveis e blocos de um modelo do hóspede. Com `accommodation` (já com a
 // herança resolvida) usam-se os dados dele, incluindo os códigos; sem ele, um
 // alojamento e códigos de exemplo.
-function previewContext(orgId, { baseUrl = '', status = 'confirmada', accommodation = null, reservation: overrides = {} } = {}) {
-  const settings = emailService.getEmailSettings(accommodation, orgId);
-  const reservation = sampleReservation(orgId, { status: PREVIEW_STATUSES.includes(status) ? status : 'confirmada', ...overrides });
+function previewContext(orgId, { baseUrl = '', status = 'confirmada', accommodation = null, lang = 'pt', reservation: overrides = {} } = {}) {
+  const settings = { ...emailService.getEmailSettings(accommodation, orgId), lang };
+  const reservation = sampleReservation(orgId, { status: PREVIEW_STATUSES.includes(status) ? status : 'confirmada', guest_language: lang, ...overrides });
   const unit = accommodation || { name: settings.property_name || 'Alojamento', city: '' };
   const vars = emailService.sanitizeUrlVars(emailService.buildVars(GUEST, reservation, unit, settings, {
     link_pre_checkin: `${baseUrl}/pre-checkin/exemplo`,
     wifi_password: unit.wifi_password || '••••••••',
     codigo_porta: unit.door_code || '1234#',
-    valor_pagamento: '80,00 €',
+    valor_pagamento: { money: 80 },
     ...(overrides.motivo_cancelamento ? { motivo_cancelamento: overrides.motivo_cancelamento } : {}),
     ...Object.fromEntries(Object.entries(overrides).filter(([key]) => key.startsWith('alteracao_'))),
   }));
@@ -86,7 +86,7 @@ const GUEST_CASES = {
     { label: 'pelo hóspede', status: 'cancelada', reservation: { amount_paid: 0, motivo_cancelamento: 'guest' } },
     { label: 'pagamento depois de cancelar', status: 'cancelada', reservation: { motivo_cancelamento: 'payment_after' } },
   ],
-  reserva_alterada: [{ reservation: { amount_paid: 80, alteracao_datas_antes: '28 → 30 mai', alteracao_total_antes: '200,00 €', alteracao_prazo: 'sáb, 29 mai' } }],
+  reserva_alterada: [{ reservation: { amount_paid: 80, alteracao_datas_antes: { from: '2026-05-28', to: '2026-05-30' }, alteracao_total_antes: { money: 200 }, alteracao_prazo: { day: '2026-05-23' } } }],
   cancelamento_politica: [{ status: 'cancelada' }],
   portal_hospede: [
     { label: 'pedido por aprovar', status: 'pendente', reservation: { amount_paid: 0 } },
@@ -154,4 +154,4 @@ async function sendAll(orgId, to, { baseUrl = '' } = {}) {
   return { total: samples.length, sent, failed };
 }
 
-module.exports = { PREVIEW_STATUSES, sortTemplates, previewContext, allSamples, sendAll };
+module.exports = { GUEST_CASES, PREVIEW_STATUSES, sortTemplates, previewContext, allSamples, sendAll };

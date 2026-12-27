@@ -36,6 +36,16 @@ body {
 body:not(.role-owner) [data-owner-only="true"] { display: none !important; }
 /* Proprietário e gestores (alertas do sistema, por exemplo). */
 body:not(.role-manager-or-owner) [data-manager-only="true"] { display: none !important; }
+/* O contrário: o texto que só faz sentido para a equipa. */
+body.role-manager-or-owner [data-staff-only="true"] { display: none !important; }
+/* Um <select> com lista própria (AppUI.enhanceSelect) fica dentro de um .app-select. */
+body:not(.role-manager-or-owner) .app-select:has(> [data-manager-only="true"]) { display: none !important; }
+/* Só o gestor: o que na página do proprietário é um botão, aqui é uma nota. */
+body:not(.role-manager-or-owner) [data-manager-note="true"], body.role-owner [data-manager-note="true"] { display: none !important; }
+/* O display do .btn ganhava ao atributo hidden: botões escondidos apareciam. */
+.btn[hidden] { display: none !important; }
+/* V1: o «+» do telemóvel só cria reservas, que são da gestão. */
+html:not([data-look]) body:not(.role-manager-or-owner) #mobile-fab { display: none !important; }
 
 .login-message-detail {
   display: none;

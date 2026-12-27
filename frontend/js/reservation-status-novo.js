@@ -2,12 +2,12 @@
 // chegada e coluna lateral. Desenha a partir do que reservation-status.js
 // carregou; o pagamento online e o cancelamento continuam nesse ficheiro.
 (() => {
+  const { t, plural, hours } = window.GuestI18n;
   const $ = id => document.getElementById(id);
   const money = value => window.ReservationMoney.format(value);
   const day = (value, options) => window.ReservationDates.formatDayLabel(value, { year: true, ...options });
   const addDays = (iso, n) => window.ReservationDates.addDays(iso, n);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-  const plural = (n, one, many) => `${n} ${Number(n) === 1 ? one : many}`;
   const DEFAULT_COLOR = '#843424';
   // «sáb, 21 nov 2026, às 10:30 (hora de Portugal)».
   const deadline = iso => window.ReservationDates.formatDeadline(iso);
@@ -36,12 +36,6 @@
   }
   function accent(color) {
     return /^#[0-9a-f]{6}$/i.test(color || '') && contrastWithWhite(color) >= 4.5 ? color : DEFAULT_COLOR;
-  }
-
-  // Prazo configurado no alojamento («48 horas», «2 dias»); sem valor, 48 horas.
-  function hoursText(hours) {
-    const h = Number(hours) > 0 ? Number(hours) : 48;
-    return h % 24 === 0 && h > 48 ? `${h / 24} dias` : `${h} ${h === 1 ? 'hora' : 'horas'}`;
   }
 
   // Fase da reserva, pela ordem do percurso.
@@ -84,8 +78,8 @@
 
   // «hoje», «amanhã» ou «qua, 25 nov».
   function relativeDay(iso, today) {
-    if (iso === today) return 'hoje';
-    if (today && iso === addDays(today, 1)) return 'amanhã';
+    if (iso === today) return t('hoje');
+    if (today && iso === addDays(today, 1)) return t('amanhã');
     return day(iso);
   }
 
@@ -99,38 +93,38 @@
     const full = Boolean(r.pays_in_full);   // sem política de pagamento: paga-se o total
     const steps = [];
     if (phase === 'pedido') {
-      steps.push({ state: 'done', title: 'Pedido enviado', text: 'Recebemos o seu pedido de reserva.' });
-      steps.push({ state: 'now', title: 'Aceitação do alojamento', text: 'Confirmamos a disponibilidade e respondemos por email.' });
-      steps.push({ state: 'later', title: full ? 'Pagamento' : 'Sinal', text: `Depois de aceite, tem ${hoursText(r.deposit_ttl_hours)} para o pagar online.` });
+      steps.push({ state: 'done', title: t('Pedido enviado'), text: t('Recebemos o seu pedido de reserva.') });
+      steps.push({ state: 'now', title: t('Aceitação do alojamento'), text: t('Confirmamos a disponibilidade e respondemos por email.') });
+      steps.push({ state: 'later', title: full ? t('Pagamento') : t('Sinal'), text: t`Depois de aceite, tem ${hours(r.deposit_ttl_hours)} para o pagar online.` });
     } else {
-      steps.push({ state: 'done', title: 'Pedido aceite', text: `${brand || 'O alojamento'} confirmou a disponibilidade.` });
+      steps.push({ state: 'done', title: t('Pedido aceite'), text: t`${brand || t('O alojamento')} confirmou a disponibilidade.` });
     }
     if (paid > 0) {
-      steps.push({ state: 'done', title: missing > 0 && !full ? 'Sinal pago' : (missing > 0 ? 'Pagamento parcial' : 'Pagamento feito'), text: `${money(paid)} recebidos.` });
+      steps.push({ state: 'done', title: missing > 0 && !full ? t('Sinal pago') : (missing > 0 ? t('Pagamento parcial') : t('Pagamento feito')), text: t`${money(paid)} recebidos.` });
     } else if (phase === 'sinal') {
       const amount = Number(payment.amount_due) || 0;
-      steps.push({ state: 'now', title: full ? (amount > 0 ? `Pagamento de ${money(amount)}` : 'Pagamento') : (amount > 0 ? `Sinal de ${money(amount)}` : 'Sinal'), text: r.deposit_deadline ? `Até ${deadline(r.deposit_deadline)}, para confirmar a reserva.` : 'Para confirmar a reserva.' });
+      steps.push({ state: 'now', title: full ? (amount > 0 ? t`Pagamento de ${money(amount)}` : t('Pagamento')) : (amount > 0 ? t`Sinal de ${money(amount)}` : t('Sinal')), text: r.deposit_deadline ? t`Até ${deadline(r.deposit_deadline)}, para confirmar a reserva.` : t('Para confirmar a reserva.') });
     }
     const path = safePath(precheckin?.path);
     steps.push({
       state: precheckin?.submitted ? 'done' : (phase === 'pre_checkin' ? 'now' : 'later'),
-      title: 'Pré-check-in',
-      text: precheckin?.submitted ? 'Recebido. Pode corrigir até ao dia de chegada.' : 'Documentos e hora de chegada. Poupa tempo à chegada.',
-      action: path ? { href: path, label: precheckin.submitted ? 'Rever o pré-check-in' : 'Fazer o pré-check-in' } : null,
+      title: t('Pré-check-in'),
+      text: precheckin?.submitted ? t('Recebido. Pode corrigir até ao dia de chegada.') : t('Documentos e hora de chegada. Poupa tempo à chegada.'),
+      action: path ? { href: path, label: precheckin.submitted ? t('Rever o pré-check-in') : t('Fazer o pré-check-in') } : null,
     });
     if (missing > 0 && paid > 0) {
-      steps.push({ state: phase === 'restante' ? 'now' : 'later', title: `Restante de ${money(missing)}`, text: due ? `Até ${due}.` : 'Antes da chegada.' });
+      steps.push({ state: phase === 'restante' ? 'now' : 'later', title: t`Restante de ${money(missing)}`, text: due ? t`Até ${due}.` : t('Antes da chegada.') });
     }
-    steps.push({ state: 'later', title: 'Tudo para a sua chegada', text: 'Como chegar, como entrar e Wi-Fi — aparecem aqui antes da chegada.' });
+    steps.push({ state: 'later', title: t('Tudo para a sua chegada'), text: t('Como chegar, como entrar e Wi-Fi — aparecem aqui antes da chegada.') });
     return steps;
   }
 
   function stepsHtml(steps) {
-    const labels = { done: 'Feito', now: 'Agora', later: '' };
+    const labels = { done: t('Feito'), now: t('Agora'), later: '' };
     return `<ol class="gp-steps">${steps.map((s, i) => `<li class="${s.state}"${s.state === 'now' ? ' aria-current="step"' : ''}>
       <span class="gp-dot" aria-hidden="true">${s.state === 'done' ? '✓' : i + 1}</span>
       <div><strong>${esc(s.title)}</strong><span>${esc(s.text)}${s.action ? ` <a class="pn-step-action" href="${esc(s.action.href)}">${esc(s.action.label)}</a>` : ''}</span></div>
-      <span class="gp-step-state">${labels[s.state] ? `<span class="gp-sr">Estado: </span>${labels[s.state]}` : ''}</span>
+      <span class="gp-step-state">${labels[s.state] ? `<span class="gp-sr">${t('Estado:')} </span>${labels[s.state]}` : ''}</span>
     </li>`).join('')}</ol>`;
   }
 
@@ -139,8 +133,8 @@
     const clean = value => String(value || '').replace(/[,;\\\n]/g, ' ');
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Reservas//Reserva//PT', 'BEGIN:VEVENT',
       `UID:${r.id}@reservas`, `DTSTART;VALUE=DATE:${d(r.check_in)}`, `DTEND;VALUE=DATE:${d(r.check_out)}`,
-      `SUMMARY:Estadia — ${clean(r.accommodation_name)}${brand && brand !== r.accommodation_name ? ` (${clean(brand)})` : ''}`,
-      `DESCRIPTION:Reserva ${r.id}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+      `SUMMARY:${t('Estadia')} — ${clean(r.accommodation_name)}${brand && brand !== r.accommodation_name ? ` (${clean(brand)})` : ''}`,
+      `DESCRIPTION:${t`Reserva ${r.id}`}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     if (calendarUrl) URL.revokeObjectURL(calendarUrl);
     calendarUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     return calendarUrl;
@@ -171,13 +165,13 @@
     // Sem logótipo e com a marca igual à unidade, o nome aparece só no título.
     $('gp-logo').hidden = !brand || (!logo && brand === r.accommodation_name);
 
-    $('pn-rs-ref').textContent = `Reserva ${r.id}`;
+    $('pn-rs-ref').textContent = t`Reserva ${r.id}`;
     $('pn-rs-ref').hidden = false;
     const name = p.guest_first_name;
     const eve = p.today && r.check_in === addDays(p.today, 1) && !['cancelada', 'pedido'].includes(phase);
-    $('gp-hello').textContent = name ? `Olá, ${name}${eve ? ' — até amanhã!' : ''}` : (eve ? 'Até amanhã!' : '');
+    $('gp-hello').textContent = name ? (eve ? t`Olá, ${name} — até amanhã!` : t`Olá, ${name}`) : (eve ? t('Até amanhã!') : '');
     $('gp-hello').hidden = !$('gp-hello').textContent;
-    $('rs-accommodation').textContent = r.accommodation_name || 'A sua reserva';
+    $('rs-accommodation').textContent = r.accommodation_name || t('A sua reserva');
     const nights = Number(p.nights) || window.ReservationDates.countNights(r.check_in, r.check_out);
     $('gp-hero-dates').textContent = [`${day(r.check_in)} → ${day(r.check_out)}`, nights ? plural(nights, 'noite', 'noites') : '',
       plural(r.num_guests, 'hóspede', 'hóspedes')].filter(Boolean).join(' · ');
@@ -199,91 +193,95 @@
     const precheckinPath = safePath(r.precheckin?.path);
     const booking = safeUrl(p.booking_url);
     const review = safeUrl(p.review_url);
-    const checkinAt = p.checkin_time ? `a partir das ${esc(p.checkin_time)}` : '';
-    const checkoutAt = p.checkout_time ? `até às ${esc(p.checkout_time)}` : '';
+    const checkinAt = p.checkin_time ? t`a partir das ${esc(p.checkin_time)}` : '';
+    const checkoutAt = p.checkout_time ? t`até às ${esc(p.checkout_time)}` : '';
     const codeTile = access?.door_code
-      ? tile('Código da porta', access.door_code, p.checkin_time && phase !== 'estadia' ? `Válido a partir das ${esc(p.checkin_time)} do dia da entrada` : '', 'gp-code') : '';
+      ? tile(t('Código da porta'), access.door_code, p.checkin_time && phase !== 'estadia' ? t`Válido a partir das ${esc(p.checkin_time)} do dia da entrada` : '', 'gp-code') : '';
     const pendingTile = p.access_opens_on
-      ? tile('Código da porta e Wi-Fi', `a partir de ${day(p.access_opens_on)}`, missing > 0 ? 'Com a reserva paga na totalidade.' : 'Aparecem aqui, na véspera da chegada.') : '';
+      ? tile(t('Código da porta e Wi-Fi'), t`a partir de ${day(p.access_opens_on)}`, missing > 0 ? t('Com a reserva paga na totalidade.') : t('Aparecem aqui, na véspera da chegada.')) : '';
     const arrivalNote = p.arrival_time
-      ? `Chegada indicada: ${esc(p.arrival_time)}${precheckinPath ? ` · <a href="${esc(precheckinPath)}">alterar</a>` : ''}` : '';
-    const card = { tone: 'ok', pill: 'Reserva confirmada', title: '', body: '', actions: [] };
+      ? `${t`Chegada indicada: ${esc(p.arrival_time)}`}${precheckinPath ? ` · <a href="${esc(precheckinPath)}">${t('alterar')}</a>` : ''}` : '';
+    const card = { tone: 'ok', pill: t('Reserva confirmada'), title: '', body: '', actions: [] };
 
     switch (phase) {
       case 'pedido':
-        Object.assign(card, { tone: 'wait', pill: 'A aguardar aceitação', title: 'Recebemos o seu pedido',
-          body: `<p class="gp-text">${esc(brand || 'O alojamento')} confirma a disponibilidade e responde por email. Hoje não paga nada: depois de aceite, tem ${hoursText(r.deposit_ttl_hours)} para pagar${r.pays_in_full ? ' a reserva' : ' o sinal'}.</p>` });
+        Object.assign(card, { tone: 'wait', pill: t('A aguardar aceitação'), title: t('Recebemos o seu pedido'),
+          body: `<p class="gp-text">${t`${esc(brand || t('O alojamento'))} confirma a disponibilidade e responde por email.`} ${r.pays_in_full
+            ? t`Hoje não paga nada: depois de aceite, tem ${hours(r.deposit_ttl_hours)} para pagar a reserva.`
+            : t`Hoje não paga nada: depois de aceite, tem ${hours(r.deposit_ttl_hours)} para pagar o sinal.`}</p>` });
         break;
       case 'sinal':
-        Object.assign(card, { tone: 'wait', pill: r.pays_in_full ? 'Próximo passo · Falta o pagamento' : 'Próximo passo · Falta o sinal', title: r.pays_in_full ? 'Pague a reserva para garantir as datas' : 'Pague o sinal para garantir as datas',
-          body: payment.available ? '' : `<p class="gp-text">O alojamento vai indicar-lhe como pagar ${r.pays_in_full ? 'a reserva' : 'o sinal'}${r.deposit_deadline ? ` até ${esc(deadline(r.deposit_deadline))}. Depois desse prazo, as datas voltam a ficar livres` : ''}. Se tiver dúvidas, fale connosco.</p>` });
+        Object.assign(card, { tone: 'wait', pill: r.pays_in_full ? t('Próximo passo · Falta o pagamento') : t('Próximo passo · Falta o sinal'), title: r.pays_in_full ? t('Pague a reserva para garantir as datas') : t('Pague o sinal para garantir as datas'),
+          body: payment.available ? '' : `<p class="gp-text">${(limit => (r.pays_in_full
+            ? (limit ? t`O alojamento vai indicar-lhe como pagar a reserva até ${limit}. Depois desse prazo, as datas voltam a ficar livres.` : t('O alojamento vai indicar-lhe como pagar a reserva.'))
+            : (limit ? t`O alojamento vai indicar-lhe como pagar o sinal até ${limit}. Depois desse prazo, as datas voltam a ficar livres.` : t('O alojamento vai indicar-lhe como pagar o sinal.'))))(r.deposit_deadline ? esc(deadline(r.deposit_deadline)) : '')} ${t('Se tiver dúvidas, fale connosco.')}</p>` });
         break;
       case 'pre_checkin':
-        Object.assign(card, { pill: missing > 0 ? 'Reserva confirmada' : 'Reserva confirmada e paga', title: 'Faça o pré-check-in',
-          body: justPaid ? `<p class="gp-text">Falta só o pré-check-in: hora de chegada e documento de cada hóspede. Leva poucos minutos.</p>`
-            : `<p class="gp-text">Hora de chegada e documento de cada hóspede (a lei obriga ao registo). Leva poucos minutos e poupa tempo à chegada.</p>`,
-          actions: [`<a class="gp-btn" href="${esc(precheckinPath)}">Fazer o pré-check-in</a>`] });
+        Object.assign(card, { pill: missing > 0 ? t('Reserva confirmada') : t('Reserva confirmada e paga'), title: t('Faça o pré-check-in'),
+          body: justPaid ? `<p class="gp-text">${t('Falta só o pré-check-in: hora de chegada e documento de cada hóspede. Leva poucos minutos.')}</p>`
+            : `<p class="gp-text">${t('Hora de chegada e documento de cada hóspede (a lei obriga ao registo). Leva poucos minutos e poupa tempo à chegada.')}</p>`,
+          actions: [`<a class="gp-btn" href="${esc(precheckinPath)}">${t('Fazer o pré-check-in')}</a>`] });
         break;
       case 'restante': {
         const due = plan?.dueAt ? day(plan.dueAt.slice(0, 10)) : '';
-        Object.assign(card, { tone: 'wait', pill: paid > 0 ? 'Próximo passo · Falta o restante' : 'Próximo passo · Pagamento',
-          title: paid > 0 ? 'Pague o restante da estadia' : 'Pague a estadia',
-          body: payment.available ? '' : `<div class="gp-due"><div class="gp-due-line"><span class="gp-due-amount">${money(missing)}</span>${due ? `<span class="gp-due-when">até ${esc(due)}</span>` : ''}</div>
-            <p>${plan?.automatic ? 'Será cobrado automaticamente no cartão autorizado.' : 'Antes da data, recebe por email o link para pagar.'}</p></div>` });
+        Object.assign(card, { tone: 'wait', pill: paid > 0 ? t('Próximo passo · Falta o restante') : t('Próximo passo · Pagamento'),
+          title: paid > 0 ? t('Pague o restante da estadia') : t('Pague a estadia'),
+          body: payment.available ? '' : `<div class="gp-due"><div class="gp-due-line"><span class="gp-due-amount">${money(missing)}</span>${due ? `<span class="gp-due-when">${t`até ${esc(due)}`}</span>` : ''}</div>
+            <p>${plan?.automatic ? t('Será cobrado automaticamente no cartão autorizado.') : t('Antes da data, recebe por email o link para pagar.')}</p></div>` });
         break;
       }
       case 'chegada':
-        Object.assign(card, { pill: missing > 0.004 ? 'Reserva confirmada' : 'Reserva confirmada e paga', title: 'Tudo para a sua chegada',
-          body: `<div class="gp-tiles">${tile('Check-in', `${relativeDay(r.check_in, p.today)}${checkinAt ? `, ${checkinAt}` : ''}`, arrivalNote)}${codeTile || pendingTile}</div>` });
+        Object.assign(card, { pill: missing > 0.004 ? t('Reserva confirmada') : t('Reserva confirmada e paga'), title: t('Tudo para a sua chegada'),
+          body: `<div class="gp-tiles">${tile(t('Check-in'), `${relativeDay(r.check_in, p.today)}${checkinAt ? `, ${checkinAt}` : ''}`, arrivalNote)}${codeTile || pendingTile}</div>` });
         break;
       case 'estadia':
-        Object.assign(card, { pill: 'Estadia em curso', title: p.guest_first_name ? `Boa estadia, ${p.guest_first_name}!` : 'Boa estadia!',
-          body: `<div class="gp-tiles">${codeTile}${tile('Saída', `${relativeDay(r.check_out, p.today)}${checkoutAt ? `, ${checkoutAt}` : ''}`)}</div>` });
+        Object.assign(card, { pill: t('Estadia em curso'), title: p.guest_first_name ? t`Boa estadia, ${p.guest_first_name}!` : t('Boa estadia!'),
+          body: `<div class="gp-tiles">${codeTile}${tile(t('Saída'), `${relativeDay(r.check_out, p.today)}${checkoutAt ? `, ${checkoutAt}` : ''}`)}</div>` });
         break;
       case 'depois':
-        Object.assign(card, { tone: 'off', pill: 'Estadia concluída', title: p.guest_first_name ? `Obrigado pela visita, ${p.guest_first_name}` : 'Obrigado pela visita',
-          body: `<p class="gp-text">Esperamos que tenha gostado${brand ? ` de ${esc(brand)}` : ''}. ${review ? 'A sua avaliação ajuda outros hóspedes e ajuda-nos a melhorar.' : 'Será um prazer recebê-lo de novo.'}</p>`,
+        Object.assign(card, { tone: 'off', pill: t('Estadia concluída'), title: p.guest_first_name ? t`Obrigado pela visita, ${p.guest_first_name}` : t('Obrigado pela visita'),
+          body: `<p class="gp-text">${brand ? t`Esperamos que tenha gostado de ${esc(brand)}.` : t('Esperamos que tenha gostado.')} ${review ? t('A sua avaliação ajuda outros hóspedes e ajuda-nos a melhorar.') : t('Será um prazer recebê-lo de novo.')}</p>`,
           actions: [
-            review ? `<a class="gp-btn" href="${esc(review)}" target="_blank" rel="noopener noreferrer">Deixar uma avaliação</a>` : '',
-            booking ? `<a class="${review ? 'gp-btn-ghost' : 'gp-btn'}" href="${esc(booking)}">Voltar a reservar</a>` : '',
+            review ? `<a class="gp-btn" href="${esc(review)}" target="_blank" rel="noopener noreferrer">${t('Deixar uma avaliação')}</a>` : '',
+            booking ? `<a class="${review ? 'gp-btn-ghost' : 'gp-btn'}" href="${esc(booking)}">${t('Voltar a reservar')}</a>` : '',
           ].filter(Boolean) });
         break;
       case 'cancelada': {
         const m = refundView(r, phase);
-        const contact = `Se tiver dúvidas, fale com ${esc(brand || 'o alojamento')} pelo WhatsApp ou email.`;
-        let title = 'Esta reserva foi cancelada';
-        let text = 'As datas ficaram livres. Se tiver alguma dúvida, fale connosco.';
+        const contact = t`Se tiver dúvidas, fale com ${esc(brand || t('o alojamento'))} pelo WhatsApp ou email.`;
+        let title = t('Esta reserva foi cancelada');
+        let text = t('As datas ficaram livres. Se tiver alguma dúvida, fale connosco.');
         if (m?.state === 'sent') {
-          title = `Reembolso de ${money(m.amount)} enviado`;
-          text = 'Vai para o cartão que usou no pagamento. Costuma aparecer em 5 a 10 dias úteis, conforme o banco.';
+          title = t`Reembolso de ${money(m.amount)} enviado`;
+          text = t('Vai para o cartão que usou no pagamento. Costuma aparecer em 5 a 10 dias úteis, conforme o banco.');
         } else if (m?.state === 'pending') {
-          title = `Reembolso de ${money(m.amount)} em processamento`;
-          text = 'Vai para o cartão que usou no pagamento. Costuma aparecer em 5 a 10 dias úteis depois de processado, conforme o banco.';
+          title = t`Reembolso de ${money(m.amount)} em processamento`;
+          text = t('Vai para o cartão que usou no pagamento. Costuma aparecer em 5 a 10 dias úteis depois de processado, conforme o banco.');
         } else if (m?.state === 'manual') {
-          title = 'Reembolso a tratar pelo alojamento';
-          text = `${esc(brand || 'O alojamento')} está a verificar o seu reembolso e fala consigo.`;
+          title = t('Reembolso a tratar pelo alojamento');
+          text = t`${esc(brand || t('O alojamento'))} está a verificar o seu reembolso e fala consigo.`;
         } else if (m?.state === 'done') {
-          title = `Reembolso de ${money(m.amount)} feito`;
-          text = `${esc(brand || 'O alojamento')} já lhe devolveu o valor. O prazo para o ver na conta depende da forma de pagamento.`;
+          title = t`Reembolso de ${money(m.amount)} feito`;
+          text = t`${esc(brand || t('O alojamento'))} já lhe devolveu o valor. O prazo para o ver na conta depende da forma de pagamento.`;
         } else if (m?.state === 'retained') {
-          title = 'Reserva cancelada';
-          text = `${esc(brand || 'O alojamento')} vai contactá-lo sobre o valor pago.`;
+          title = t('Reserva cancelada');
+          text = t`${esc(brand || t('O alojamento'))} vai contactá-lo sobre o valor pago.`;
         } else if (m?.state === 'zero') {
-          title = 'Reserva cancelada sem reembolso';
-          text = 'Segundo as condições que aceitou, esta reserva já não tinha direito a reembolso.';
+          title = t('Reserva cancelada sem reembolso');
+          text = t('Segundo as condições que aceitou, esta reserva já não tinha direito a reembolso.');
         }
-        Object.assign(card, { tone: 'off', pill: 'Reserva cancelada', title,
-          body: `<p class="gp-text">${text}</p>${m && m.state !== 'none' ? `<p class="gp-text">As datas ficaram livres.${['sent', 'pending'].includes(m.state) ? ' Também lhe enviámos isto por email.' : ''}${['manual', 'retained'].includes(m.state) ? ` ${contact}` : ''}</p>` : ''}`,
-          actions: booking ? [`<a class="gp-btn" href="${esc(booking)}">Fazer um novo pedido</a>`] : [] });
+        Object.assign(card, { tone: 'off', pill: t('Reserva cancelada'), title,
+          body: `<p class="gp-text">${text}</p>${m && m.state !== 'none' ? `<p class="gp-text">${t('As datas ficaram livres.')}${['sent', 'pending'].includes(m.state) ? ` ${t('Também lhe enviámos isto por email.')}` : ''}${['manual', 'retained'].includes(m.state) ? ` ${contact}` : ''}</p>` : ''}`,
+          actions: booking ? [`<a class="gp-btn" href="${esc(booking)}">${t('Fazer um novo pedido')}</a>`] : [] });
         break;
       }
       default: break;
     }
     if (justPaid) {
       card.tone = 'ok';
-      card.pill = '✓ Pagamento recebido';
-      card.title = phase === 'chegada' && missing <= 0.004 ? 'A sua reserva está confirmada e paga' : 'A sua reserva está confirmada';
-      card.note = `${money(Number(r.online_payment.last_paid) || paid)} · agora`;
+      card.pill = t('✓ Pagamento recebido');
+      card.title = phase === 'chegada' && missing <= 0.004 ? t('A sua reserva está confirmada e paga') : t('A sua reserva está confirmada');
+      card.note = t`${money(Number(r.online_payment.last_paid) || paid)} · agora`;
       // Já viu a confirmação: um refresco ou um regresso mais tarde não a repete.
       if (hasPaymentParam()) try { history.replaceState(null, '', location.pathname + location.hash); } catch { /* sem history */ }
     }
@@ -313,18 +311,18 @@
       const today = p.today || new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' });
       let when = '';
       if (paid > 0 && !full && plan) {
-        if (plan.balanceNoticeSent && plan.deadline) when = `Pague até ${day(String(plan.deadline).slice(0, 10))}.`;
-        else if (dueDay > today) when = `Até ${day(dueDay)}. ${plan.automatic ? 'Cobramos automaticamente o cartão autorizado.' : 'Enviamos-lhe o link uns dias antes.'}`;
-        else if (dueDay) when = `Venceu a ${day(dueDay)}.`;
+        if (plan.balanceNoticeSent && plan.deadline) when = t`Pague até ${day(String(plan.deadline).slice(0, 10))}.`;
+        else if (dueDay > today) when = `${t`Até ${day(dueDay)}.`} ${plan.automatic ? t('Cobramos automaticamente o cartão autorizado.') : t('Enviamos-lhe o link uns dias antes.')}`;
+        else if (dueDay) when = t`Venceu a ${day(dueDay)}.`;
       }
-      return `<b>${paid > 0 && !full ? 'Restante' : 'Falta pagar'}: ${money(due)}</b>${when ? `<span>${esc(when)}</span>` : ''}`;
+      return `<b>${paid > 0 && !full ? t('Restante') : t('Falta pagar')}: ${money(due)}</b>${when ? `<span>${esc(when)}</span>` : ''}`;
     }
     const balance = plan?.balanceCents ? plan.balanceCents / 100 : 0;
-    const when = paid === 0 && r.deposit_deadline ? `até ${esc(deadline(r.deposit_deadline))}`
-      : plan?.dueAt && paid > 0 ? `até ${esc(day(plan.dueAt.slice(0, 10)))}` : '';
+    const when = paid === 0 && r.deposit_deadline ? t`até ${esc(deadline(r.deposit_deadline))}`
+      : plan?.dueAt && paid > 0 ? t`até ${esc(day(plan.dueAt.slice(0, 10)))}` : '';
     return `<div class="gp-due-line"><span class="gp-due-amount">${money(due)}</span>${when ? `<span class="gp-due-when">${when}</span>` : ''}</div>
-      ${paid === 0 && r.deposit_deadline ? '<p>Depois desse prazo, as datas voltam a ficar livres.</p>' : ''}
-      ${plan && paid === 0 && balance > 0 ? `<p class="gp-note">Sinal de ${plan.depositPercent}% de ${money(total)} · o restante (${money(balance)}) fica para ${esc(day(plan.dueAt.slice(0, 10)))}.</p>` : ''}`;
+      ${paid === 0 && r.deposit_deadline ? `<p>${t('Depois desse prazo, as datas voltam a ficar livres.')}</p>` : ''}
+      ${plan && paid === 0 && balance > 0 ? `<p class="gp-note">${t`Sinal de ${plan.depositPercent}% de ${money(total)} · o restante (${money(balance)}) fica para ${esc(day(plan.dueAt.slice(0, 10)))}.`}</p>` : ''}`;
   }
 
   // Como chegar, como entrar e o dia da saída (reserva confirmada).
@@ -334,21 +332,23 @@
     const a = p.arrival || {};
     const maps = safeUrl(a.maps_url);
     if (phase !== 'estadia' && (a.address || a.instructions)) {
-      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-arrive-title"><h3 id="gp-arrive-title">Como chegar</h3>
-        ${a.address ? `<div class="gp-address"><span>${esc(a.address)}</span>${maps ? `<a class="gp-btn-ghost gp-btn-small" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">Abrir no Google Maps <span aria-hidden="true">↗</span></a>` : ''}</div>` : ''}
+      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-arrive-title"><h3 id="gp-arrive-title">${t('Como chegar')}</h3>
+        ${a.address ? `<div class="gp-address"><span>${esc(a.address)}</span>${maps ? `<a class="gp-btn-ghost gp-btn-small" href="${esc(maps)}" target="_blank" rel="noopener noreferrer">${t('Abrir no Google Maps')} <span aria-hidden="true">↗</span></a>` : ''}</div>` : ''}
         ${a.instructions ? `<p class="gp-text">${esc(a.instructions)}</p>` : ''}</section>`);
     }
     if (p.access?.entry_instructions) {
-      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-enter-title"><h3 id="gp-enter-title">Como entrar</h3>
+      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-enter-title"><h3 id="gp-enter-title">${t('Como entrar')}</h3>
         <p class="gp-text">${esc(p.access.entry_instructions)}</p></section>`);
     } else if (p.access_opens_on && phase !== 'chegada') {
-      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-enter-title"><h3 id="gp-enter-title">Como entrar</h3>
-        <p class="gp-text">As instruções de entrada, o código da porta e o Wi-Fi aparecem aqui a partir de ${esc(day(p.access_opens_on))}${Number(r.amount_paid) < Number(r.total_amount) ? ', com a reserva paga na totalidade' : ''}.</p></section>`);
+      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-enter-title"><h3 id="gp-enter-title">${t('Como entrar')}</h3>
+        <p class="gp-text">${Number(r.amount_paid) < Number(r.total_amount)
+          ? t`As instruções de entrada, o código da porta e o Wi-Fi aparecem aqui a partir de ${esc(day(p.access_opens_on))}, com a reserva paga na totalidade.`
+          : t`As instruções de entrada, o código da porta e o Wi-Fi aparecem aqui a partir de ${esc(day(p.access_opens_on))}.`}</p></section>`);
     }
     const steps = p.checkout_steps || [];
     if (steps.length || p.checkout_time) {
-      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-leave-title"><h3 id="gp-leave-title">No dia da saída</h3>
-        <span class="gp-text">${esc(day(r.check_out))}${p.checkout_time ? `, até às ${esc(p.checkout_time)}` : ''}</span>
+      sections.push(`<section class="gp-card gp-section" aria-labelledby="gp-leave-title"><h3 id="gp-leave-title">${t('No dia da saída')}</h3>
+        <span class="gp-text">${esc(day(r.check_out))}${p.checkout_time ? `, ${t`até às ${esc(p.checkout_time)}`}` : ''}</span>
         ${steps.length ? `<ol class="gp-checklist">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}</section>`);
     }
     return sections.join('');
@@ -363,29 +363,29 @@
     const wifi = p.access && !p.no_wifi && (p.access.wifi_name || p.access.wifi_password) ? p.access : null;
     $('gp-wifi').hidden = !wifi;
     $('gp-wifi').innerHTML = wifi ? `<h3 id="gp-wifi-title">Wi-Fi</h3><dl class="gp-lines">
-      ${wifi.wifi_name ? `<div class="gp-wifi-row"><dt>Rede</dt><dd>${esc(wifi.wifi_name)}</dd></div>` : ''}
-      ${wifi.wifi_password ? `<div class="gp-wifi-row"><dt>Palavra-passe</dt><dd><span id="gp-wifi-pass">${esc(wifi.wifi_password)}</span>
-        <button type="button" class="gp-copy" id="gp-wifi-copy" aria-label="Copiar a palavra-passe do Wi-Fi">Copiar</button></dd></div>` : ''}
+      ${wifi.wifi_name ? `<div class="gp-wifi-row"><dt>${t('Rede')}</dt><dd>${esc(wifi.wifi_name)}</dd></div>` : ''}
+      ${wifi.wifi_password ? `<div class="gp-wifi-row"><dt>${t('Palavra-passe')}</dt><dd><span id="gp-wifi-pass">${esc(wifi.wifi_password)}</span>
+        <button type="button" class="gp-copy" id="gp-wifi-copy" aria-label="${t('Copiar a palavra-passe do Wi-Fi')}">${t('Copiar')}</button></dd></div>` : ''}
       </dl>` : '';
 
     // Pré-check-in na lateral quando os passos não aparecem.
     const path = safePath(r.precheckin?.path);
     const showPc = path && ['chegada', 'estadia'].includes(phase);
     $('gp-precheckin').hidden = !showPc;
-    $('gp-precheckin').innerHTML = showPc ? `<div class="gp-head"><h3 id="gp-precheckin-title">Pré-check-in</h3>
-      <span class="gp-pill" data-tone="${r.precheckin.submitted ? 'ok' : 'wait'}">${r.precheckin.submitted ? 'Feito' : 'Em falta'}</span></div>
-      <p class="gp-note">${r.precheckin.submitted ? 'Pode corrigir os dados até à chegada.' : 'Documentos e hora de chegada de cada hóspede.'}
-      <a href="${esc(path)}">${r.precheckin.submitted ? 'Rever' : 'Fazer agora'}</a></p>` : '';
+    $('gp-precheckin').innerHTML = showPc ? `<div class="gp-head"><h3 id="gp-precheckin-title">${t('Pré-check-in')}</h3>
+      <span class="gp-pill" data-tone="${r.precheckin.submitted ? 'ok' : 'wait'}">${r.precheckin.submitted ? t('Feito') : t('Em falta')}</span></div>
+      <p class="gp-note">${r.precheckin.submitted ? t('Pode corrigir os dados até à chegada.') : t('Documentos e hora de chegada de cada hóspede.')}
+      <a href="${esc(path)}">${r.precheckin.submitted ? t('Rever') : t('Fazer agora')}</a></p>` : '';
 
     // Resumo da estadia.
     const nights = Number(p.nights) || window.ReservationDates.countNights(r.check_in, r.check_out);
     $('pn-rs-stay').innerHTML = `<div class="gp-stay-dates">
-        <div><small>Entrada</small><b>${esc(day(r.check_in))}</b>${p.checkin_time ? `<span>a partir das ${esc(p.checkin_time)}</span>` : ''}</div>
-        <div><small>Saída</small><b>${esc(day(r.check_out))}</b>${p.checkout_time ? `<span>até às ${esc(p.checkout_time)}</span>` : ''}</div>
+        <div><small>${t('Entrada')}</small><b>${esc(day(r.check_in))}</b>${p.checkin_time ? `<span>${t`a partir das ${esc(p.checkin_time)}`}</span>` : ''}</div>
+        <div><small>${t('Saída')}</small><b>${esc(day(r.check_out))}</b>${p.checkout_time ? `<span>${t`até às ${esc(p.checkout_time)}`}</span>` : ''}</div>
       </div>
-      <dl class="gp-lines"><div><dt>Estadia</dt><dd>${[nights ? plural(nights, 'noite', 'noites') : '', plural(r.num_guests, 'hóspede', 'hóspedes')].filter(Boolean).join(' · ')}</dd></div>
-      ${r.accommodation_name ? `<div><dt>Unidade</dt><dd>${esc(r.accommodation_name)}</dd></div>` : ''}</dl>
-      ${!['cancelada', 'depois'].includes(phase) ? `<a class="gp-btn-ghost pn-calendar" download="reserva-${esc(r.id)}.ics" href="${calendarFile(r, brand)}">Adicionar ao calendário</a>` : ''}`;
+      <dl class="gp-lines"><div><dt>${t('Estadia')}</dt><dd>${[nights ? plural(nights, 'noite', 'noites') : '', plural(r.num_guests, 'hóspede', 'hóspedes')].filter(Boolean).join(' · ')}</dd></div>
+      ${r.accommodation_name ? `<div><dt>${t('Unidade')}</dt><dd>${esc(r.accommodation_name)}</dd></div>` : ''}</dl>
+      ${!['cancelada', 'depois'].includes(phase) ? `<a class="gp-btn-ghost pn-calendar" download="${t('reserva')}-${esc(r.id)}.ics" href="${calendarFile(r, brand)}">${t('Adicionar ao calendário')}</a>` : ''}`;
 
     // Pagamentos. Numa reserva cancelada ou reembolsada não há «Falta»: mostra
     // o que foi pago e o que volta ao hóspede.
@@ -394,23 +394,23 @@
     const showPay = refund ? refund.paid > 0 : total > 0;
     $('pn-rs-payments').hidden = !showPay;
     if (showPay && refund) {
-      const value = { sent: money(refund.amount), done: money(refund.amount), retained: 'o alojamento vai contactá-lo', pending: `${money(refund.amount)} (em processamento)`, manual: 'a tratar pelo alojamento',
-        zero: 'sem reembolso', none: 'a tratar pelo alojamento' }[refund.state];
-      $('pn-rs-payments').innerHTML = `<h3 id="gp-payments-title">Pagamentos</h3>
+      const value = { sent: money(refund.amount), done: money(refund.amount), retained: t('o alojamento vai contactá-lo'), pending: t`${money(refund.amount)} (em processamento)`, manual: t('a tratar pelo alojamento'),
+        zero: t('sem reembolso'), none: t('a tratar pelo alojamento') }[refund.state];
+      $('pn-rs-payments').innerHTML = `<h3 id="gp-payments-title">${t('Pagamentos')}</h3>
         <dl class="gp-lines">
-          <div><dt>Pago</dt><dd><strong>${money(refund.paid)}</strong></dd></div>
-          <div><dt>Reembolso</dt><dd>${esc(value)}</dd></div>
+          <div><dt>${t('Pago')}</dt><dd><strong>${money(refund.paid)}</strong></dd></div>
+          <div><dt>${t('Reembolso')}</dt><dd>${esc(value)}</dd></div>
         </dl>
-        ${r.online_payment?.policy ? '<a href="#gp-policy" class="gp-note" id="gp-policy-link">Ver as condições de pagamento e cancelamento</a>' : ''}`;
+        ${r.online_payment?.policy ? `<a href="#gp-policy" class="gp-note" id="gp-policy-link">${t('Ver as condições de pagamento e cancelamento')}</a>` : ''}`;
     } else if (showPay) {
-      $('pn-rs-payments').innerHTML = `<h3 id="gp-payments-title">Pagamentos</h3>
-      <div class="gp-progress${percent >= 100 ? ' full' : ''}" role="progressbar" aria-label="Pago" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${percent}% pago"><i style="width:${percent}%"></i></div>
+      $('pn-rs-payments').innerHTML = `<h3 id="gp-payments-title">${t('Pagamentos')}</h3>
+      <div class="gp-progress${percent >= 100 ? ' full' : ''}" role="progressbar" aria-label="${t('Pago')}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-valuetext="${t`${percent}% pago`}"><i style="width:${percent}%"></i></div>
       <dl class="gp-lines">
-        <div><dt>Pago</dt><dd><strong>${money(paid)}</strong></dd></div>
-        ${r.status === 'pendente' ? '<div><dt>A pagar</dt><dd>depois de aceite</dd></div>' : `<div><dt>Falta</dt><dd>${money(missing)}</dd></div>`}
-        <div class="gp-total"><dt>Total</dt><dd>${money(total)}</dd></div>
+        <div><dt>${t('Pago')}</dt><dd><strong>${money(paid)}</strong></dd></div>
+        ${r.status === 'pendente' ? `<div><dt>${t('A pagar')}</dt><dd>${t('depois de aceite')}</dd></div>` : `<div><dt>${t('Falta')}</dt><dd>${money(missing)}</dd></div>`}
+        <div class="gp-total"><dt>${t('Total')}</dt><dd>${money(total)}</dd></div>
       </dl>
-      ${r.online_payment?.policy ? '<a href="#gp-policy" class="gp-note" id="gp-policy-link">Ver as condições de pagamento e cancelamento</a>' : ''}`;
+      ${r.online_payment?.policy ? `<a href="#gp-policy" class="gp-note" id="gp-policy-link">${t('Ver as condições de pagamento e cancelamento')}</a>` : ''}`;
     }
 
     // Contacto do alojamento (o da organização, em falta).
@@ -421,12 +421,12 @@
     const wa = digits.startsWith('+') ? digits.slice(1) : (digits.length === 9 && /^[29]/.test(digits) ? `351${digits}` : '');
     const links = [
       wa && (!wa.startsWith('351') || wa.startsWith('3519')) ? `<a href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener noreferrer"><b>WhatsApp</b><span class="gp-contact-value">· ${esc(phone)}</span></a>` : '',
-      phone ? `<a href="tel:${esc(digits)}"><b>Ligar</b><span class="gp-contact-value">· ${esc(phone)}</span></a>` : '',
+      phone ? `<a href="tel:${esc(digits)}"><b>${t('Ligar')}</b><span class="gp-contact-value">· ${esc(phone)}</span></a>` : '',
       email ? `<a href="mailto:${esc(email)}"><b>Email</b><span class="gp-contact-value">· ${esc(email)}</span></a>` : '',
     ].filter(Boolean);
     $('gp-contact').hidden = !links.length;
-    $('gp-contact').innerHTML = links.length ? `<h3 id="gp-contact-title">${['chegada', 'estadia'].includes(phase) ? 'Precisa de ajuda?' : 'Dúvidas?'}</h3>
-      <p class="gp-note">${phase === 'cancelada' ? `Se tiver dúvidas, fale com ${esc(brand || 'o alojamento')} pelo WhatsApp ou email.` : `Fale diretamente com ${esc(brand || 'o alojamento')}.`}</p><div class="gp-contact">${links.join('')}</div>` : '';
+    $('gp-contact').innerHTML = links.length ? `<h3 id="gp-contact-title">${['chegada', 'estadia'].includes(phase) ? t('Precisa de ajuda?') : t('Dúvidas?')}</h3>
+      <p class="gp-note">${phase === 'cancelada' ? t`Se tiver dúvidas, fale com ${esc(brand || t('o alojamento'))} pelo WhatsApp ou email.` : t`Fale diretamente com ${esc(brand || t('o alojamento'))}.`}</p><div class="gp-contact">${links.join('')}</div>` : '';
   }
 
   function render(r, image = null) {
@@ -436,7 +436,7 @@
     document.body.dataset.reservationStatus = r.status;
     document.body.dataset.phase = phase;
     document.documentElement.style.setProperty('--brand', accent(p.color));
-    if (brand) document.title = `A sua reserva — ${brand}`;
+    if (brand) document.title = t`A sua reserva — ${brand}`;
 
     renderHero(r, p, phase, image, brand);
     nextCard(r, p, phase, brand);
@@ -452,7 +452,7 @@
 
     const steps = ['pedido', 'sinal', 'pre_checkin', 'restante'].includes(phase) ? stepsFor(r, phase, brand) : [];
     $('pn-rs-steps').hidden = !steps.length;
-    $('pn-rs-steps').innerHTML = steps.length ? `<h3 id="gp-steps-title">A sua estadia, passo a passo</h3>${stepsHtml(steps)}` : '';
+    $('pn-rs-steps').innerHTML = steps.length ? `<h3 id="gp-steps-title">${t('A sua estadia, passo a passo')}</h3>${stepsHtml(steps)}` : '';
     $('gp-concierge').innerHTML = concierge(r, p, phase);
     sidebar(r, p, phase, brand);
     return { phase };
@@ -481,9 +481,9 @@
     if (event.target.id === 'gp-wifi-copy') {
       const button = event.target;
       const value = $('gp-wifi-pass')?.textContent || '';
-      Promise.resolve(navigator.clipboard?.writeText(value)).then(() => { button.textContent = 'Copiado'; })
-        .catch(() => { button.textContent = 'Copie à mão'; })
-        .finally(() => setTimeout(() => { button.textContent = 'Copiar'; }, 2500));
+      Promise.resolve(navigator.clipboard?.writeText(value)).then(() => { button.textContent = t('Copiado'); })
+        .catch(() => { button.textContent = t('Copie à mão'); })
+        .finally(() => setTimeout(() => { button.textContent = t('Copiar'); }, 2500));
     }
   });
 

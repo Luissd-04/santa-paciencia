@@ -12,6 +12,16 @@ filtros, barra lateral, entre outros) está concluída — ver `git log 9a033e7.
 
 _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HEAD`)_
 
+- **Emails de conta por uma caixa da plataforma:** a recuperação da palavra-passe sai pelo Gmail de cada cliente. Um proprietário consegue ler o link de quem trabalha para ele, e sem Gmail ligado o email não sai (sem aviso). Precisa de um remetente próprio (SMTP ou serviço de envio).
+- **SIBA (`SIBA.md`):** a lista para comunicar à mão no portal está feita; o proprietário tem de a ativar. O envio pela aplicação está desligado (`SIBA_SENDING_ENABLED`) até haver um ensaio com credenciais reais. Falta no pré-check-in o apelido em separado e a localidade de residência. Até ao ensaio, o site continua a não dizer que a aplicação comunica ao SIBA.
+- Site (`site/`): `npm audit` acusa `svgo`/`css-select`, dependências do Astro ainda sem correção compatível. Só correm ao construir o site, com os nossos ficheiros.
+
+## Antes de publicar os calendários ligados (iCal)
+
+- Testar com um anúncio real em cada plataforma: importar, colar lá o endereço e confirmar que o sino não avisa das próprias reservas.
+- Confirmar no Airbnb e no Booking.com o caminho dos menus escrito no cartão (`features/alojamentos/calendarios-ligados.js`, `where`): mudam de nome com frequência.
+- Depois de publicado, corrigir o site e `SITE-MAPA-SEO.md` (secção 6), que ainda dizem que a sincronização não existe.
+
 ## Antes de publicar a revisão de 23–24/11
 
 - Publicar primeiro em testes: há migrações novas (área do proprietário, vistas, recortes, portal, reservas no site).
@@ -30,8 +40,6 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 - Revisão final: acessibilidade, Lighthouse e revisão das animações.
 
 ## Sugestões (por decidir)
-
-- **Sincronizar calendários com o Airbnb e o Booking.com (iCal):** os endereços já se guardam no alojamento, mas nada os importa nem exporta. É das primeiras perguntas de quem experimenta, e o site diz honestamente que ainda não existe.
 
 - Canal «Site do cliente» separado de «Site», para medir quantas reservas a integração traz.
 - Auditoria de acessibilidade (WCAG AA) das páginas novas: portal, área do proprietário, página incorporada.
@@ -86,7 +94,9 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 
 ## Para mais tarde
 
-- **Inglês nas páginas do hóspede, emails e Stripe** (auditoria de 25/11, ponto 2; maqueta 7 aprovada): língua guardada na reserva, seletor PT/EN, listas de países PT/EN.
+- **Línguas do hóspede (feito em 26/12/2026; falta rever):** páginas em PT/EN e emails de origem em PT/EN/ES/FR/DE. Falta: alguém fluente ler espanhol, francês e alemão; rever os textos legais em inglês; campo na ficha da reserva para a equipa corrigir a língua (precisa de maqueta).
+- Tradução automática dos emails personalizados: adiada pelo utilizador (26/12/2026).
+- Email «Reserva aceite»: com o valor total por pagar, o texto mostra o prazo do sinal e o resumo mostra outra data. Confirmar se é só dos dados de exemplo.
 
 - **Condições gerais da reserva (à espera da opinião do cliente):** documento formal versionado com PDF, aceite antes de pagar; privacidade como «tomei conhecimento» com versão; marketing opcional. Maqueta pronta.
 - **Documentos e aceitações do hóspede:** política de privacidade completa (art. 13.º); regras da casa aceites no pré-check-in; Livro de Reclamações Eletrónico e resolução alternativa de litígios no site, portal e emails; secção «Documentos» no portal. Validar textos com jurista.
@@ -94,4 +104,3 @@ _(lista nova — a auditoria de 25/11 está concluída: ver `git log 44e9203..HE
 - **Sites para clientes:** gerador de sites a partir dos dados da plataforma — avaliar só quando a plataforma estiver estável e houver procura. Até lá, a página de reservas serve de mini-site para quem não tem site; sites à medida em WordPress como serviço avulso.
 - **Plano e faturação:** pagamento automático da subscrição (Stripe Billing).
 - Juntar num único documento os planos espalhados por: `ROADMAP.md`, `MELHORIAS.md`, `ESCOPO-V1-V2.md`, `FECHO-V1-2026-10-24.md`, `PERCURSO-HOSPEDE-2026-11-19.md`, `PLANO-CONSOLA.md`.
-- Línguas nos emails: esconder o seletor ou escolher a língua pelo país do hóspede.

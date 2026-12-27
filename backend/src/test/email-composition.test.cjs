@@ -562,7 +562,7 @@ test('tradução em falta recorre ao português e diz que o fez', () => {
   const res = { statusCode: 200, status(n) { this.statusCode = n; return this; }, json(d) { this.body = d; return this; } };
   ctrl.previewHtml({
     params: { slug: 'confirmacao' },
-    body: { lang: 'de', body: '' },                // alemão por preencher
+    body: { lang: 'it', body: '' },                // italiano por preencher (sem modelo de origem)
     user: { organization_id: 'org-1' },
     protocol: 'http', get: () => 'teste.invalid',
   }, res);

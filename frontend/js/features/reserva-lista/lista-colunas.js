@@ -5,6 +5,7 @@ AppModules.define('reservas', {
   renderReservasHead: { get: () => renderReservasHead },
   RES_CELL: { get: () => RES_CELL },
   resColOrder: { get: () => resColOrder, set: value => { resColOrder = value; } },
+  visibleResCols: { get: () => visibleResCols },
 });
 
 // ── Colunas da lista: redimensionáveis E reordenáveis pelo utilizador ──
@@ -48,6 +49,13 @@ let resColOrder = (function () {
   return order;
 })();
 
+// Colunas a desenhar: o funcionário não vê valores nem tem ações. A ordem
+// guardada mantém-nas todas.
+const RES_COL_MANAGER = ['total_amount', 'payment_status', 'actions'];
+function visibleResCols(keys = resColOrder) {
+  return AppModules.core.canManage() ? keys : keys.filter(k => !RES_COL_MANAGER.includes(k));
+}
+
 function reservasColsHaveManualWidths() {
   const s = AppModules.core.SS.get('res:colw', null);
   return !!(s && typeof s === 'object' && Object.keys(s).length > 0);
@@ -71,13 +79,14 @@ function getReservasColWidths() {
     const cs = getComputedStyle(wrap);
     avail = Math.floor(wrap.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0));
   }
-  const sum = RES_COL_KEYS.reduce((a, k) => a + out[k], 0);
+  const sum = visibleResCols(RES_COL_KEYS).reduce((a, k) => a + out[k], 0);
+  const flex = visibleResCols(RES_COL_FLEX);
   if (avail && avail > sum + 4) {
     const extra = avail - sum;
-    const flexSum = RES_COL_FLEX.reduce((a, k) => a + out[k], 0) || 1;
+    const flexSum = flex.reduce((a, k) => a + out[k], 0) || 1;
     let used = 0;
-    RES_COL_FLEX.forEach((k, i) => {
-      const add = i === RES_COL_FLEX.length - 1 ? extra - used : Math.round(extra * (out[k] / flexSum));
+    flex.forEach((k, i) => {
+      const add = i === flex.length - 1 ? extra - used : Math.round(extra * (out[k] / flexSum));
       out[k] += add;
       used += add;
     });
@@ -100,8 +109,9 @@ function renderReservasHead() {
   if (!cg || !tr) return;
   const widths = getReservasColWidths();
 
-  cg.innerHTML = resColOrder.map(k => `<col data-col="${k}" style="width:${widths[k]}px">`).join('');
-  tr.innerHTML = resColOrder.map(k => {
+  const cols = visibleResCols();
+  cg.innerHTML = cols.map(k => `<col data-col="${k}" style="width:${widths[k]}px">`).join('');
+  tr.innerHTML = cols.map(k => {
     const c = RES_COL_META[k];
     const drag = k === 'actions' ? 'false' : 'true';
     const sortBits = c.sort ? ` ${AppActions.attrs("click", "lista-colunas-sort-tabela-bac31bc", [String((c.sort) ?? '')])}` : '';
@@ -297,7 +307,7 @@ function resActionButtons(r) {
 const RES_CELL = {
   id: r => `<td data-col="id"><code style="font-size:11.5px;color:var(--azul-claro)">${r.id}</code></td>`,
   created_at: r => `<td data-col="created_at"><span style="font-size:12px;color:var(--cinza)">${AppModules.core.formatDate((r.created_at || '').slice(0, 10))}</span></td>`,
-  guest_name: r => `<td data-col="guest_name"><b>${AppModules.core.escapeHtml(r.guest_name)}</b><br><span style="font-size:11.5px;color:var(--cinza)">${AppModules.core.escapeHtml(r.guest_email || '')}</span></td>`,
+  guest_name: r => `<td data-col="guest_name"><b>${AppModules.core.escapeHtml(r.guest_name)}</b>${AppModules.core.canSeeIdentity() ? `<br><span style="font-size:11.5px;color:var(--cinza)">${AppModules.core.escapeHtml(r.guest_email || '')}</span>` : ''}</td>`,
   accommodation_name: r => `<td data-col="accommodation_name">${AppModules.core.accomChip(r)}</td>`,
   check_in: r => `<td data-col="check_in">${AppModules.core.formatDate(r.check_in)}</td>`,
   check_out: r => `<td data-col="check_out">${AppModules.core.formatDate(r.check_out)}</td>`,

@@ -31,7 +31,9 @@ function getHospedesQuery() {
   const segment = AppModules.hospedes.hospedesSegment?.() || '';
   // V2: as fichas da mesma pessoa numa linha.
   const group = AppModules.hospedes.hospedesGrouped?.() ? { group: '1' } : {};
-  return { search, sort: hospedesSortCol, direction: hospedesSortAsc ? 'asc' : 'desc', ...(segment ? { segment } : {}), ...group };
+  // Uma ordem guardada por quem gere (email, total gasto) não existe para a equipa.
+  const sort = ['email', 'total_spent'].includes(hospedesSortCol) && !AppModules.core.canSeeIdentity() ? 'name' : hospedesSortCol;
+  return { search, sort, direction: hospedesSortAsc ? 'asc' : 'desc', ...(segment ? { segment } : {}), ...group };
 }
 
 // Limpeza da funcionalidade ao sair ou trocar de organização.

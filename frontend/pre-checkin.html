@@ -6,17 +6,16 @@
   <title>Pré-check-in</title>
     <link rel="apple-touch-icon" href="/img/app/apple-touch-icon.png">
   <link rel="icon" type="image/png" href="/favicon.png?v=2">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/vendor/fontes/inter-6.0.0.css">
+  <link rel="stylesheet" href="/css/vendor/fontes/playfair-display-6.0.0.css">
   <link rel="stylesheet" href="/css/public-reservation.css?v=melhorias-20261125-1">
   <link rel="stylesheet" href="/css/components/date-picker.css?v=public-flow-20261001-2">
-  <link rel="stylesheet" href="/css/vendor/flag-icons.min.css?v=public-flow-20261001-2">
-  <link rel="stylesheet" href="/css/public-novo.css?v=percurso-20261119-2">
+  <link rel="stylesheet" href="/css/vendor/flag-icons-7.5.0/flag-icons.min.css?v=public-flow-20261001-2">
+  <link rel="stylesheet" href="/css/public-novo.css?v=ingles-20261126-1">
 </head>
 <body class="precheckin-page">
   <div class="booking-page">
-    <div class="pn-topbar"><span class="pn-mark" id="pn-mark" aria-hidden="true"></span><strong id="pn-brand"></strong><span class="pn-ref">Pré-check-in</span></div>
+    <div class="pn-topbar"><span class="pn-mark" id="pn-mark" aria-hidden="true"></span><strong id="pn-brand"></strong><span class="pn-ref">Pré-check-in</span><div class="guest-lang" data-guest-lang role="group" aria-label="Idioma · Language"><button type="button" value="pt" lang="pt" aria-label="PT, Português">PT</button><button type="button" value="en" lang="en" aria-label="EN, English">EN</button></div></div>
 
     <main class="booking-shell">
       <section class="booking-card precheckin-card">
@@ -94,13 +93,15 @@
     </main>
   </div>
 
+  <script src="/js/domain/i18n-en.js?v=ingles-20261126-1"></script>
+  <script src="/js/domain/i18n.js?v=ingles-20261126-1"></script>
   <script src="/js/domain/modules.js?v=melhorias-20261125-1"></script>
 <script src="/js/domain/actions.js?v=public-flow-20261001-2"></script>
-  <script src="/js/domain/countries.js?v=melhorias-20261125-1"></script>
-  <script src="/js/domain/dates.js?v=melhorias-20261125-1"></script>
-  <script src="/js/domain/money.js?v=centralizacao-20261024-2"></script>
-  <script src="/js/domain/date-picker.js?v=mobile-20261026-1"></script>
-  <script src="/js/public-flow.js?v=public-flow-20261001-2"></script>
-  <script src="/js/pre-checkin.js?v=melhorias-20261125-1"></script>
+  <script src="/js/domain/countries.js?v=ingles-20261126-1"></script>
+  <script src="/js/domain/dates.js?v=ingles-20261126-1"></script>
+  <script src="/js/domain/money.js?v=ingles-20261126-1"></script>
+  <script src="/js/domain/date-picker.js?v=ingles-20261126-1"></script>
+  <script src="/js/public-flow.js?v=ingles-20261126-1"></script>
+  <script src="/js/pre-checkin.js?v=ingles-20261126-1"></script>
 </body>
 </html>

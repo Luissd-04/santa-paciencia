@@ -1,24 +1,36 @@
 # Consola por áreas — 11/11/2026
 
 Trabalho sobre `claude/adoring-ride-pchzjc` (a393db1), juntamente com o lote C.
-Mantém os endereços anteriores da consola; a barra lateral agrupa as páginas
-em áreas expansíveis. A ficha de cada estabelecimento tem separadores para
-Comercial, acompanhamento, Suporte, Marketing, Finanças, Produto, Operações e
-Tarefas. O menu em ecrã pequeno continua a funcionar como gaveta.
+Desde 26/12/2026 a barra lateral tem cinco áreas (antes eram nove); as páginas
+de cada uma estão na navegação da própria área. Nenhuma página foi apagada e
+todos os endereços anteriores continuam a funcionar. A arrumação está em
+`frontend/js/plataforma/areas.js`: uma área só aparece a quem pode abrir pelo
+menos uma das suas páginas.
 
 ## Funções disponíveis
 
 | Área | Páginas e funções |
 | --- | --- |
-| Visão geral | Resumo de clientes/suporte/saúde e negócio; tarefas pessoais |
-| Comercial | Contactos, origem, responsável, próxima ação/data; propostas com valor, periodicidade e validade; demonstrações e testes privados |
-| Clientes | Estabelecimentos; ficha de acompanhamento com contactos, responsável, serviço de marketing e próxima ação; ligações às outras áreas |
-| Suporte | Pedidos e conversas; gestão autónoma de respostas guardadas; registar bug/sugestão ou criar tarefa a partir de um pedido |
-| Marketing | Resumo, campanhas, calendário de conteúdos por data, materiais por ligação e comunicados; distinção Santa Paciência / marca do cliente |
-| Finanças | Subscrições, pagamentos, despesas, resumo de recebimentos/despesas liquidados, saldo, valores por receber/em atraso e receita mensal contratada |
-| Produto | Bugs e sugestões, prioridade, reprodução/resultado esperado, ligação ao suporte e à versão; gestão de versões |
-| Operações | Estado do processo, disco/base, tarefas automáticas, incidentes/integrações, utilização/diagnóstico, manutenções e exportação interna |
-| Administração | Equipa/papéis, pacotes, nome/email de contacto/notas internas e auditoria |
+| Hoje | Lista única do que há para fazer, quatro números e o sistema numa linha; tarefas pessoais e quadro da equipa |
+| Clientes | Estabelecimentos e ficha; acompanhamento (contactos, responsável, próxima ação); subscrições, pagamentos e resumo financeiro (receita mensal contratada, valores por receber) |
+| Suporte | Pedidos e conversas; respostas guardadas; bugs e sugestões, com prioridade e ligação ao pedido e à versão |
+| Vendas | Contactos, propostas, demonstrações e testes; campanhas, conteúdos por data, materiais, comunicados e resumo de marketing |
+| Sistema | Estado e tarefas automáticas, incidentes, evolução (gráficos que estavam na entrada), utilização, manutenções, versões, exportação interna, equipa, pacotes, despesas, configurações e registo de ações |
+
+**Hoje** (`services/platformToday.js`, `GET /api/platform/today`) ordena: falhas
+do sistema e dos clientes, pedidos sem resposta, testes a acabar, tarefas da
+própria pessoa, clientes em risco e tarefas da equipa com prazo em 7 dias. Cada
+linha tem uma ação e só aparece a quem tem o cargo respetivo. Enquanto a
+plataforma não cobrar, não mostra valores nem clientes a pagar.
+
+**Ficha do cliente:** uma só página com o motivo do risco, arranque, plano,
+conversas e notas, estado, integrações, equipa, registos das outras áreas e
+utilização. `?area=` dos separadores antigos leva à secção certa. Sem uma
+subscrição registada à mão, mostra «Sem cobrança nesta fase».
+
+**Estado do sistema:** o último resultado de cada tarefa fica em
+`scheduled_task_runs` e sobrevive a um reinício. «Ainda sem execuções», «Por
+correr desde o arranque», «Atrasada» e «Com falha» são estados diferentes.
 
 Registos têm estados próprios, pesquisa e filtros, paginação de 50 linhas,
 comentários com autor/data e ligações a cliente, responsável e origem.
@@ -33,8 +45,9 @@ As referências são verificadas no servidor, incluindo a coerência entre
 clientes. A edição exige a revisão atual do registo (409 quando outra pessoa
 já o alterou). Registos com dependentes não podem ser apagados sem desligar
 as referências. Registos financeiros conservam-se: são anulados/cancelados,
-não eliminados. Exportar página CSV inclui apenas a página/filtros visíveis,
-com valores em euros e proteção de células que pudessem ser interpretadas como fórmulas.
+não eliminados. «Exportar CSV» leva todos os registos do filtro (até 10 000; se
+houver mais, a última linha e a página dizem-no), com valores em euros, proteção de
+células que pudessem ser interpretadas como fórmulas e registo na auditoria.
 
 ## Acessos comerciais
 
@@ -124,6 +137,8 @@ concorrentes, valores em cêntimos, exportação/auditoria, isolamento, convites
 restrições externas, expiração/prolongamento/conversão, acompanhamento e
 login com vários espaços. O teste browser exercita CRM/propostas,
 campanhas/tarefas, recebimentos/ficha de cliente, convite de demonstração e
-comentários, mais 22 páginas a 1280/360 px nos três aspetos (132 combinações).
+comentários, mais 23 páginas a 1280/360 px nos três aspetos (138 combinações).
+`check-console-areas.cjs` (em `test:console`) cobre os endereços antigos, Hoje, a
+ficha, os cargos, o teclado, o CSV completo e a ausência de pedidos externos.
 As verificações utilizam bases descartáveis e dados fictícios; não ligam
 serviços externos. A CI inclui Chromium e WebKit.

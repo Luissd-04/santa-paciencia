@@ -14,6 +14,7 @@
 //    bloqueiam imagens por omissão.
 
 const sanitizeHtml = require('sanitize-html');
+const guestLanguage = require('./guestLanguage');
 
 const PALETTE = {
   brand:       '#843424', // terracota da marca
@@ -183,10 +184,10 @@ function attr(value) {
 
 // Montantes no formato português: 240,00 € (espaço estreito antes do símbolo,
 // tal como o Intl produz). Recebe número ou string já formatada.
-function formatCurrency(value) {
+function formatCurrency(value, lang) {
   const number = typeof value === 'number' ? value : Number(String(value ?? '').replace(/[^\d,.-]/g, '').replace(',', '.'));
   if (!Number.isFinite(number)) return '';
-  return new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(number);
+  return new Intl.NumberFormat(guestLanguage.locale(lang), { style: 'currency', currency: 'EUR' }).format(number);
 }
 
 // ── Sanitização do corpo editável ──────────────────────────────────────────
@@ -304,7 +305,7 @@ function buildFooter(settings, { social = true } = {}) {
     : address;
   const identity = [name, addressHtml].filter(Boolean).join(' · ');
   if (identity) lines.push(identity);
-  if (license)  lines.push(`Licença AL: ${license}`);
+  if (license)  lines.push(guestLanguage.translator(settings.lang)`Licença AL: ${license}`);
   if (contact)  lines.push(`<a href="${attr(contact)}" class="sp-brand-text" style="${textStyle(PALETTE.brand)}text-decoration:underline;">${escapeHtml(settings.email_contact)}</a>`);
   const socialHtml = social ? buildSocialBlock(settings) : '';
   if (!lines.length && !socialHtml) return '';
@@ -422,15 +423,16 @@ const label = text => `<div class="sp-muted-text" style="font-family:${SERIF};fo
 
 // Estadia: entrada e saída lado a lado, e o quarto, as noites e os hóspedes
 // numa linha por baixo.
-function buildStay({ checkin = '', checkinNote = '', checkout = '', checkoutNote = '', summary = '' } = {}) {
+function buildStay({ checkin = '', checkinNote = '', checkout = '', checkoutNote = '', summary = '', lang = 'pt' } = {}) {
+  const t = guestLanguage.translator(lang);
   if (!checkin && !checkout) return '';
   const side = (title, value, note) => `${label(title)}
     <div class="sp-text" style="font-family:${SERIF};font-size:18px;font-weight:bold;line-height:1.35;${textStyle(PALETTE.text)}margin:4px 0 0;">${escapeHtml(value)}</div>
     ${note ? `<div class="sp-text-soft" style="font-family:${SERIF};font-size:14px;line-height:1.4;${textStyle(PALETTE.textSoft)}">${escapeHtml(note)}</div>` : ''}`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:20px 0;border:1px solid ${PALETTE.divider};border-radius:12px;border-collapse:separate;border-spacing:0;">
     <tr>
-      <td width="50%" valign="top" bgcolor="${PALETTE.cardBg}" class="sp-card-bg" style="${backgroundStyle(PALETTE.cardBg)}width:50%;padding:14px 16px;border-right:1px solid ${PALETTE.divider};border-radius:12px 0 0 ${summary ? '0' : '12px'};">${side('Entrada', checkin, checkinNote)}</td>
-      <td width="50%" valign="top" bgcolor="${PALETTE.cardBg}" class="sp-card-bg" style="${backgroundStyle(PALETTE.cardBg)}width:50%;padding:14px 16px;border-radius:0 12px ${summary ? '0' : '12px'} 0;">${side('Saída', checkout, checkoutNote)}</td>
+      <td width="50%" valign="top" bgcolor="${PALETTE.cardBg}" class="sp-card-bg" style="${backgroundStyle(PALETTE.cardBg)}width:50%;padding:14px 16px;border-right:1px solid ${PALETTE.divider};border-radius:12px 0 0 ${summary ? '0' : '12px'};">${side(t('Entrada'), checkin, checkinNote)}</td>
+      <td width="50%" valign="top" bgcolor="${PALETTE.cardBg}" class="sp-card-bg" style="${backgroundStyle(PALETTE.cardBg)}width:50%;padding:14px 16px;border-radius:0 12px ${summary ? '0' : '12px'} 0;">${side(t('Saída'), checkout, checkoutNote)}</td>
     </tr>
     ${summary ? `<tr><td colspan="2" bgcolor="${PALETTE.cardAlt}" class="sp-card-alt-bg sp-text-soft" style="${backgroundStyle(PALETTE.cardAlt)}padding:11px 16px;font-family:${SERIF};font-size:14px;line-height:1.45;${textStyle(PALETTE.textSoft)}border-top:1px solid ${PALETTE.divider};border-radius:0 0 12px 12px;">${escapeHtml(summary)}</td></tr>` : ''}
   </table>`;
@@ -438,7 +440,9 @@ function buildStay({ checkin = '', checkinNote = '', checkout = '', checkoutNote
 
 // Pagamento: quanto já foi pago, a barra do progresso e o que falta.
 // Recebe os valores já formatados e a percentagem (0–100).
-function buildPaymentProgress({ paid = '', total = '', missing = '', deadline = '', percent = 0, settled = false } = {}) {
+function buildPaymentProgress({ paid = '', total = '', missing = '', deadline = '', percent = 0, settled = false, lang = 'pt' } = {}) {
+  const t = guestLanguage.translator(lang);
+  const bold = value => `<strong class="sp-text" style="${textStyle(PALETTE.text)}">${escapeHtml(value)}</strong>`;
   if (!total) return '';
   const pct = Math.max(0, Math.min(100, Math.round(Number(percent) || 0)));
   const bar = pct >= 100
@@ -448,14 +452,14 @@ function buildPaymentProgress({ paid = '', total = '', missing = '', deadline = 
       : `<td width="${pct}%" height="10" bgcolor="${PALETTE.brand}" class="sp-brand-bg" style="width:${pct}%;height:10px;font-size:0;line-height:0;${backgroundStyle(PALETTE.brand)}border-radius:999px 0 0 999px;">&nbsp;</td>
          <td height="10" bgcolor="${PALETTE.cardAlt}" class="sp-card-alt-bg" style="height:10px;font-size:0;line-height:0;${backgroundStyle(PALETTE.cardAlt)}border-radius:0 999px 999px 0;">&nbsp;</td>`;
   const after = settled
-    ? `<div class="sp-ok-text" style="font-family:${SERIF};font-size:14px;font-weight:bold;${textStyle(PALETTE.ok)}margin:10px 0 0;">Pago na totalidade</div>`
-    : `<div class="sp-text-soft" style="font-family:${SERIF};font-size:14px;line-height:1.5;${textStyle(PALETTE.textSoft)}margin:10px 0 0;">Falta <strong class="sp-text" style="${textStyle(PALETTE.text)}">${escapeHtml(missing)}</strong>${deadline ? ` até <strong class="sp-text" style="${textStyle(PALETTE.text)}">${escapeHtml(deadline)}</strong>` : ''}</div>`;
+    ? `<div class="sp-ok-text" style="font-family:${SERIF};font-size:14px;font-weight:bold;${textStyle(PALETTE.ok)}margin:10px 0 0;">${t('Pago na totalidade')}</div>`
+    : `<div class="sp-text-soft" style="font-family:${SERIF};font-size:14px;line-height:1.5;${textStyle(PALETTE.textSoft)}margin:10px 0 0;">${t`Falta ${bold(missing)}${deadline ? t` até ${bold(deadline)}` : ''}`}</div>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:20px 0;border:1px solid ${PALETTE.divider};border-radius:12px;border-collapse:separate;">
     <tr><td bgcolor="${PALETTE.cardBg}" class="sp-card-bg" style="${backgroundStyle(PALETTE.cardBg)}padding:16px;border-radius:12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;">
         <tr>
-          <td class="sp-text-soft" style="font-family:${SERIF};font-size:14px;${textStyle(PALETTE.textSoft)}">Pago</td>
-          <td align="right" class="sp-text-soft" style="font-family:${SERIF};font-size:14px;${textStyle(PALETTE.textSoft)}">Total ${escapeHtml(total)}</td>
+          <td class="sp-text-soft" style="font-family:${SERIF};font-size:14px;${textStyle(PALETTE.textSoft)}">${t('Pago')}</td>
+          <td align="right" class="sp-text-soft" style="font-family:${SERIF};font-size:14px;${textStyle(PALETTE.textSoft)}">${t`Total ${escapeHtml(total)}`}</td>
         </tr>
       </table>
       <div class="sp-text" style="font-family:${SERIF};font-size:24px;font-weight:bold;line-height:1.3;${textStyle(PALETTE.text)}margin:2px 0 10px;">${escapeHtml(paid)}</div>
@@ -545,15 +549,16 @@ function buildSteps(items) {
 // Linha de contacto no fim dos emails ao hóspede.
 // O telefone, opcional, entra só quando o alojamento o tem.
 function buildContactLine(settings) {
+  const t = guestLanguage.translator(settings?.lang);
   const contact = settings?.email_contact;
   const mail = contact && safeUrl(`mailto:${contact}`);
   const phone = String(settings?.phone || '').trim();
   const options = [
-    mail ? `escreva para <a href="${attr(mail)}" class="sp-brand-text" style="${textStyle(PALETTE.brand)}">${escapeHtml(contact)}</a>` : '',
-    phone ? `ligue para <strong style="white-space:nowrap;">${escapeHtml(phone)}</strong>` : '',
+    mail ? t`escreva para ${`<a href="${attr(mail)}" class="sp-brand-text" style="${textStyle(PALETTE.brand)}">${escapeHtml(contact)}</a>`}` : '',
+    phone ? t`ligue para ${`<strong style="white-space:nowrap;">${escapeHtml(phone)}</strong>`}` : '',
   ].filter(Boolean);
-  const tail = options.length ? `, ${options.join(' ou ')}` : '';
-  return `<p class="sp-text-soft" style="font-family:${SERIF};font-size:14.5px;line-height:1.6;${textStyle(PALETTE.textSoft)}text-align:center;margin:18px 0 4px;">Dúvidas? Responda a este email${tail}.</p>`;
+  const tail = options.length ? `, ${options.join(t(' ou '))}` : '';
+  return `<p class="sp-text-soft" style="font-family:${SERIF};font-size:14.5px;line-height:1.6;${textStyle(PALETTE.textSoft)}text-align:center;margin:18px 0 4px;">${t`Dúvidas? Responda a este email${tail}.`}</p>`;
 }
 
 // Rótulo de uma secção do corpo («Como chegar», «A seguir»…).
@@ -720,7 +725,7 @@ function composeEmail(bodyHtml, settings, options = {}) {
   const title = escapeHtml(options.title || s.property_name || '');
   bodyHtml = normalizeBodyParagraph(bodyHtml);
   return lockColorsForGmail(`<!DOCTYPE html>
-<html lang="pt" class="sp-email-root" style="color-scheme:light only;supported-color-schemes:light;">
+<html lang="${guestLanguage.htmlLang(s.lang)}" class="sp-email-root" style="color-scheme:light only;supported-color-schemes:light;">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1.0" />

@@ -74,28 +74,34 @@ em produção.
   ordenam reembolsos na implementação local. Falta o painel de reconciliação
   para tentativas incertas e reembolsos que exigem intervenção manual.
 
-## Seguinte — SIBA/UCFE
+## Em curso — SIBA/UCFE
 
-Primeira integração estratégica recomendada por ter valor de conformidade.
+Primeira integração estratégica recomendada por ter valor de conformidade:
+comunicar as entradas e saídas de hóspedes estrangeiros ao SIBA/UCFE pelo Web
+Service oficial, em três dias úteis. Descrição completa em [SIBA](SIBA.md).
 
-Objetivo: enviar os boletins de alojamento de cidadãos estrangeiros ao sistema
-SIBA/UCFE através do Web Service oficial. A orientação oficial atual indica três
-dias úteis tanto para a entrada como para a saída.
+O envio pela aplicação está desligado de origem (`SIBA_SENDING_ENABLED`): por agora
+comunica-se à mão no portal, com a lista da aplicação.
 
-Âmbito inicial:
+Feito:
 
-- registo das credenciais do estabelecimento e separação entre teste/produção;
-- validação dos dados obrigatórios no pré-check-in;
-- geração do XML no formato oficial e validação pelo respetivo XSD;
-- envio de chegada e saída, com fila durável e repetição segura;
-- armazenamento de estado, referência/recibo e erro legível para o operador;
-- ecrã de pendentes, rejeitados e enviados, com reenvio controlado;
-- política de retenção, acesso e eliminação para dados de identificação.
+- configuração por organização ou por alojamento, com chave cifrada e separação
+  entre testes e produção;
+- validação dos dados, XML no formato oficial conferido com o XSD nos testes;
+- fila durável de entradas e saídas, sem repetição às cegas, com recibo, erro
+  legível, envio manual ou automático e marcação do que foi comunicado no portal;
+- avisos de prazo e de recusa, cópia de segurança e anonimização;
+- página SIBA em Hóspedes (por comunicar, dados em falta, comunicados), dados a
+  copiar para o portal, correção de cada pessoa e Definições; os ecrãs do envio
+  aparecem quando ele for ligado;
+- residência e localidade no assistente de reservas, país emissor na ficha.
 
-Antes da implementação é necessário obter a documentação e credenciais atuais do
-serviço, confirmar os prazos legais com fonte oficial e mapear todos os campos.
-A integração deve ser tratada como comunicação sensível, não como simples
-exportação de hóspedes.
+Falta:
+
+- **ensaio no ambiente de testes oficial com credenciais reais: nunca foi
+  experimentado com o serviço da UCFE**;
+- pedir no pré-check-in o apelido em separado e a localidade de residência;
+- decidir o prazo de conservação dos comprovativos.
 
 ## Seguinte — WhatsApp transacional
 
@@ -119,7 +125,9 @@ depois de existir escalamento humano, limites claros e revisão de privacidade.
 ## Depois — canais de venda e preços
 
 Objetivo: ultrapassar o iCalendar e sincronizar reservas, disponibilidade,
-preços e restrições.
+preços e restrições. O iCalendar já existe (importar e exportar datas, com aviso
+de possível reserva dupla — ver `ARQUITETURA.md`), mas só leva datas e as
+plataformas leem-no de algumas em algumas horas.
 
 Modelo recomendado:
 

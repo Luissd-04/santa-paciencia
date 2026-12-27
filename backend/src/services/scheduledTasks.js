@@ -26,6 +26,11 @@ runner.register('email', {
   intervalMs: fromEnv('EMAIL_SCHEDULER_INTERVAL_MS', 60 * MINUTE),
   run: assertLease => require('./emailScheduler').runScheduler(assertLease),
 });
+runner.register('ical_sync', {
+  label: 'Calendários do Airbnb e do Booking.com',
+  intervalMs: fromEnv('ICAL_SYNC_INTERVAL_MS', 30 * MINUTE, 5 * MINUTE),
+  run: assertLease => require('./icalSync').syncAll(assertLease),
+});
 runner.register('ops_alerts', {
   label: 'Alertas do sistema (push e email)',
   intervalMs: fromEnv('OPS_ALERTS_INTERVAL_MS', 15 * MINUTE),
@@ -42,6 +47,11 @@ runner.register('platform_stats', {
   label: 'Estatísticas da plataforma',
   intervalMs: fromEnv('PLATFORM_STATS_INTERVAL_MS', 60 * MINUTE),
   run: () => require('./usageTelemetry').refreshDailyStats(),
+});
+runner.register('siba', {
+  label: 'Boletins de alojamento (SIBA)',
+  intervalMs: fromEnv('SIBA_INTERVAL_MS', 15 * MINUTE),
+  run: assertLease => require('./sibaQueue').runScheduled(assertLease),
 });
 
 function start() {

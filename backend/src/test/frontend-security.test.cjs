@@ -22,7 +22,7 @@ test('nome público com aspas permanece texto no botão de eliminar hóspede', (
     if (!elements.has(id)) elements.set(id, { style: {}, innerHTML: '' });
     return elements.get(id);
   } };
-  const context = vm.createContext({ document, window: {}, SS: { get: (_, fallback) => fallback }, console });
+  const context = vm.createContext({ document, window: {}, SS: { get: (_, fallback) => fallback }, canManage: () => true, canSeeIdentity: () => true, console });
   for (const file of ['js/helpers.js', 'js/domain/pagination.js', 'js/hospedes.js', 'js/features/hospedes/paises.js', 'js/features/hospedes/lista.js']) runFrontend(fs.readFileSync(path.join(frontend, file), 'utf8'), context);
   const names = ["O'Connor", "');globalThis.injected=true;//", '\" onmouseover=\"globalThis.injected=true', 'Linha\nseguinte & <texto> \\'];
   for (const name of names) {

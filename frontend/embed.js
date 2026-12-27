@@ -20,7 +20,8 @@
  * «Continuar» enquanto o formulário está à vista (dentro do iframe, que é tão
  * alto como o conteúdo, uma barra fixa ficava no fim, longe do ecrã).
  *
- * Opções no <div>: data-titulo="…" (título do iframe, para leitores de ecrã),
+ * Opções no <div>: data-lingua="en" (abre em inglês; o hóspede pode mudar
+ * dentro do formulário), data-titulo="…" (título do iframe, para leitores de ecrã),
  * data-offset="80" (altura de um cabeçalho fixo do site, em píxeis) e
  * data-estilo="nao" (não copiar o estilo do site).
  */
@@ -164,8 +165,10 @@
     host.setAttribute('data-sp-montado', '1');
     var style = host.getAttribute('data-estilo') === 'nao' ? {} : detectStyle(host);
     var iframe = document.createElement('iframe');
-    iframe.src = ORIGIN + '/reservar/' + encodeURIComponent(slug) + '?embed=1' + query(style);
-    iframe.title = host.getAttribute('data-titulo') || 'Reservar estadia';
+    var lang = (host.getAttribute('data-lingua') || '').toLowerCase();
+    if (lang !== 'pt' && lang !== 'en') lang = '';
+    iframe.src = ORIGIN + '/reservar/' + encodeURIComponent(slug) + '?embed=1' + (lang ? '&lang=' + lang : '') + query(style);
+    iframe.title = host.getAttribute('data-titulo') || (lang === 'en' ? 'Book your stay' : 'Reservar estadia');
     iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('allow', 'payment');
     iframe.setAttribute('scrolling', 'no');
@@ -216,7 +219,6 @@
       + 'padding:10px 16px calc(10px + env(safe-area-inset-bottom, 0px));font-family:inherit;line-height:1.3;'
       + 'box-shadow:0 -8px 24px rgba(0,0,0,.18);');
     bar.setAttribute('role', 'region');
-    bar.setAttribute('aria-label', 'Total da reserva');
     bar.setAttribute('data-sp-barra', '');
     var error = el('div', 'display:none;margin:0 0 8px;padding:8px 10px;font-size:13px;');
     error.setAttribute('role', 'alert');
@@ -227,7 +229,6 @@
     var back = el('button', 'flex:none;width:46px;min-height:46px;padding:0;background:transparent;cursor:pointer;font:inherit;font-size:24px;line-height:1;');
     back.type = 'button';
     back.textContent = '‹';
-    back.setAttribute('aria-label', 'Anterior');
     var next = el('button', 'flex:none;min-height:46px;padding:12px 20px;border:0;cursor:pointer;font:inherit;font-size:14px;');
     next.type = 'button';
     sum.appendChild(label);
@@ -254,6 +255,10 @@
     var accent = HEX.test(s.accent) ? s.accent : '#843424';
     var onAccent = HEX.test(s.onAccent) ? s.onAccent : '#ffffff';
     var radius = s.square ? '0' : '12px';
+    // A barra segue a língua escolhida dentro do formulário.
+    b.root.lang = s.lang;
+    b.root.setAttribute('aria-label', s.lang === 'en' ? 'Booking total' : 'Total da reserva');
+    b.back.setAttribute('aria-label', s.lang === 'en' ? 'Back' : 'Anterior');
     b.root.style.background = surface;
     b.root.style.color = ink;
     b.root.style.borderTop = '1px solid ' + line;
@@ -265,7 +270,7 @@
     b.back.style.border = '1px solid ' + line;
     b.back.style.color = ink;
     b.back.style.borderRadius = radius;
-    b.next.textContent = s.button || 'Continuar';
+    b.next.textContent = s.button || (s.lang === 'en' ? 'Continue' : 'Continuar');
     b.next.disabled = !s.enabled;
     b.next.style.opacity = s.enabled ? '1' : '.6';
     b.next.style.background = accent;
@@ -318,7 +323,7 @@
     return {
       mobile: raw.mobile === true, visible: raw.visible === true, enabled: raw.enabled === true, back: raw.back === true,
       total: str(raw.total, 60), label: str(raw.label, 80), button: str(raw.button, 40), error: str(raw.error, 200),
-      barTop: num(raw.barTop), barHeight: num(raw.barHeight), theme: raw.theme === 'dark' ? 'dark' : 'light',
+      lang: raw.lang === 'en' ? 'en' : 'pt', barTop: num(raw.barTop), barHeight: num(raw.barHeight), theme: raw.theme === 'dark' ? 'dark' : 'light',
       accent: str(raw.accent, 7), onAccent: str(raw.onAccent, 7), surface: str(raw.surface, 7), square: raw.square === true, upper: raw.upper === true,
     };
   }

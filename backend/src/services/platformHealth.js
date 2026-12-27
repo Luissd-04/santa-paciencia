@@ -96,11 +96,36 @@ function scoreOf(f, recent, previous) {
   return Math.round(clamp(total, 0, 100));
 }
 
-// [{organization_id, score, risk, factors}] ordenado por risco (pior primeiro).
-function getHealth(now = new Date()) {
-  const rows = platform.listOrganizations();
+// Porque está um cliente em risco, em palavras simples (ficha e «Hoje»).
+function reasonsOf(org, f, now = new Date()) {
+  const reasons = [];
+  const last = toDate(org.last_activity_at);
+  const days = last ? Math.floor((now - last) / DAY_MS) : null;
+  if (days === null) reasons.push('não há entradas registadas');
+  else if (days >= 3) reasons.push(`ninguém entrou há ${days} dias`);
+  else if (f.active_days_14 < 4) reasons.push(`só houve atividade em ${f.active_days_14} ${plural(f.active_days_14, 'dia', 'dias')} dos últimos 14`);
+  if (org.integrations?.gmail === 'off') reasons.push('o Gmail está desligado, por isso os hóspedes não recebem emails');
+  if (org.integrations?.gmail === 'error') reasons.push('o Gmail está com erros, por isso podem faltar emails aos hóspedes');
+  if (f.reservations_trend !== null && f.reservations_trend <= -30) reasons.push(`as reservas caíram ${Math.abs(f.reservations_trend)}% em 4 semanas`);
+  else if (!f.reservations_4w && !f.reservations_prev_4w) reasons.push('não criou reservas nas últimas 8 semanas');
+  if (f.open_problems) reasons.push(`há ${f.open_problems} ${plural(f.open_problems, 'problema aberto', 'problemas abertos')}`);
+  if (f.open_tickets) reasons.push(`há ${f.open_tickets} ${plural(f.open_tickets, 'pedido de suporte por resolver', 'pedidos de suporte por resolver')}`);
+  return reasons;
+}
+
+// Não contam para «em risco»: demonstrações e testes por começar, terminados
+// ou encerrados (têm a sua própria linha em «Hoje» e em Demonstrações e testes).
+function notYetClients(now) {
+  return new Set(db.prepare(`SELECT organization_id FROM platform_trial_access WHERE converted_at IS NULL
+    AND (mode = 'demo' OR started_at IS NULL OR closed_at IS NOT NULL OR julianday(expires_at) <= julianday(?))`).all(now.toISOString()).map(r => r.organization_id));
+}
+
+// [{organization_id, score, risk, at_risk, factors}] ordenado por risco (pior primeiro).
+// `rows`: só estas organizações (ficha individual), sem recolher as outras.
+function getHealth(now = new Date(), rows = platform.listOrganizations()) {
   const active = activeDaysByOrg(now);
   const windows = reservationWindows(now);
+  const outside = notYetClients(now);
   const list = rows.map(org => {
     const [recent, previous] = windows.get(org.id) || [0, 0];
     const factors = {
@@ -113,7 +138,8 @@ function getHealth(now = new Date()) {
       open_tickets: Number(org.open_requests) || 0,
     };
     const score = scoreOf(factors, recent, previous);
-    return { organization_id: org.id, score, risk: riskOf(score), factors };
+    const risk = riskOf(score);
+    return { organization_id: org.id, score, risk, at_risk: risk === 'high' && org.status !== 'suspended' && !outside.has(org.id), factors };
   });
   const order = { high: 0, medium: 1, low: 2 };
   return list.sort((a, b) => order[a.risk] - order[b.risk] || a.score - b.score || String(a.organization_id).localeCompare(String(b.organization_id)));
@@ -122,9 +148,9 @@ function getHealth(now = new Date()) {
 const ticketLabel = number => `SP-${String(number).padStart(4, '0')}`;
 const hasTable = name => !!db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(name);
 
-function unansweredTickets(now) {
-  const limit = new Date(now.getTime() - DAY_MS).toISOString();
-  return db.prepare(`SELECT t.id, t.number, t.subject, o.name AS organization_name FROM support_tickets t
+function unansweredTickets(now, minAgeMs = DAY_MS) {
+  const limit = new Date(now.getTime() - minAgeMs).toISOString();
+  return db.prepare(`SELECT t.id, t.number, t.subject, o.name AS organization_name, m.created_at AS waiting_since FROM support_tickets t
     JOIN organizations o ON o.id = t.organization_id
     JOIN support_messages m ON m.id = (SELECT id FROM support_messages WHERE ticket_id = t.id ORDER BY created_at DESC, rowid DESC LIMIT 1)
     WHERE t.status != 'resolved' AND m.side = 'customer' AND m.created_at <= ?
@@ -205,4 +231,4 @@ function getSupportStats(now = new Date()) {
   };
 }
 
-module.exports = { getHealth, getAttention, getSupportStats, riskOf, scoreOf };
+module.exports = { reasonsOf, unansweredTickets, getHealth, getAttention, getSupportStats, riskOf, scoreOf };

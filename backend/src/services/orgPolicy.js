@@ -31,6 +31,11 @@ const publicPagesAllowed = organizationId => {
   return !blocked && !demo;
 };
 
+// Pedir uma reserva nova: também não numa organização suspensa, onde ninguém a
+// poderia aceitar. Quem já tem reserva continua a abrir o portal dela.
+const newBookingsAllowed = organizationId => publicPagesAllowed(organizationId)
+  && require('../config/database').db.prepare('SELECT status FROM organizations WHERE id = ?').get(organizationId)?.status !== 'suspended';
+
 // Pedidos autenticados que ligam serviços externos ou importam dados reais:
 // recusados no ambiente de testes e nas demonstrações.
 function isExternalOperation(method, path) {
@@ -39,7 +44,8 @@ function isExternalOperation(method, path) {
   return /^\/auth\/(?:google|email)/.test(path)
     || path === '/api/expenses/scan-receipt'
     || /^\/api\/backup\/import(?:\/|$)/.test(path)
+    || /^\/api\/accommodations\/[^/]+\/ical\/sync\/?$/.test(path)
     || (writing && /^\/api\/(?:push|tasks)(?:\/|$)/.test(path));
 }
 
-module.exports = { fromAccess, forOrganization, isBlocked, isDemo, externalAllowed, publicPagesAllowed, isExternalOperation };
+module.exports = { fromAccess, forOrganization, isBlocked, isDemo, externalAllowed, publicPagesAllowed, newBookingsAllowed, isExternalOperation };

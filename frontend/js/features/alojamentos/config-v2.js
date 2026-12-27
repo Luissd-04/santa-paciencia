@@ -7,6 +7,7 @@
 AppModules.define('alojamentos', {
   renderConfigV2: { get: () => renderConfigV2 },
   refreshConfigV2Cover: { get: () => refreshConfigV2Cover },
+  showConfigV2Section: { get: () => showConfigV2Section },
 });
 
 // [id, ícone, nome, descrição, separador da V1]
@@ -163,6 +164,11 @@ function mostrar(sec) {
   v.querySelectorAll('.acfg-i').forEach(btn => btn.setAttribute('aria-current', String(btn.dataset.acfgSec === sec)));
   const tab = item[4];
   if (AppModules.alojamentos.getActiveAlojTab() !== tab) AppModules.alojamentos.showAlojTab(tab);
+}
+
+// Abrir a ficha já numa secção (na V1 não há secções).
+function showConfigV2Section(sec) {
+  if (atual && view()?.classList.contains('acfg-on')) mostrar(sec);
 }
 
 function renderConfigV2(a) {

@@ -21,10 +21,11 @@
 //    não funciona: o iframe não tem deslocamento próprio).
 (() => {
 const active = document.documentElement.dataset.embed === '1' && window.parent !== window;
+const { t } = window.GuestI18n;
 const marked = document.documentElement.dataset.embed === '1';
 
 AppModules.define('booking', {
-  embed: { get: () => Object.freeze({ active: marked, showConfirmation }) },
+  embed: { get: () => Object.freeze({ active: marked, showConfirmation, relabel }) },
 });
 
 // Origem de quem incorpora: o frame-ancestors do servidor já garante que é um
@@ -93,13 +94,14 @@ function barState() {
     visible: Boolean(slot && next && !done && rect && rect.height > 0),
     total: (document.getElementById('pn-bar-total')?.textContent || '').trim().slice(0, 60),
     label: (document.getElementById('pn-bar-sub')?.textContent || '').trim().slice(0, 80),
-    button: (next?.textContent || 'Continuar').trim().slice(0, 40),
+    button: (next?.textContent || t('Continuar')).trim().slice(0, 40),
     enabled: Boolean(next && !next.disabled),
     back: Boolean(prev && step > 1 && !prev.disabled),
     error: error && error.style.display !== 'none' ? (error.textContent || '').trim().slice(0, 200) : '',
     barTop: rect ? Math.round(rect.top + window.scrollY) : 0,
     barHeight: rect ? Math.round(rect.height) : 0,
     theme: document.documentElement.dataset.spTheme === 'dark' ? 'dark' : 'light',
+    lang: window.GuestI18n.lang,
     accent: cssVar('--sp-accent'),
     onAccent: cssVar('--sp-on-accent'),
     surface: cssVar('--sp-surface'),
@@ -157,26 +159,38 @@ function onParentMessage(event) {
 }
 
 // Textos próprios da página incorporada.
-const SHORT_STEPS = { 1: 'Datas', 2: 'Dados', 3: 'Confirmar' };
+const SHORT_STEPS = { 1: () => t('Datas'), 2: () => t('Dados'), 3: () => t('Confirmar') };
+const LONG_STEPS = { 1: () => t('Datas e quarto'), 2: () => t('Os seus dados'), 3: () => t('Confirmar o pedido') };
 function embedTexts() {
   const kicker = document.querySelector('.summary-kicker');
-  if (kicker) kicker.textContent = 'A sua reserva';
+  if (kicker) kicker.textContent = t('A sua reserva');
   // Nome curto dos passos para o telemóvel (o CSS escolhe qual se vê).
   document.querySelectorAll('.pn-steps li[data-step-dot]').forEach(li => {
     const short = SHORT_STEPS[li.dataset.stepDot];
-    if (!short || li.querySelector('.sp-long')) return;
+    if (!short) return;
     const long = document.createElement('span');
     long.className = 'sp-long';
-    long.textContent = li.textContent;
+    long.textContent = LONG_STEPS[li.dataset.stepDot]();
     const brief = document.createElement('span');
     brief.className = 'sp-short';
-    brief.textContent = short;
+    brief.textContent = short();
     li.replaceChildren(long, brief);
   });
 }
 
+// Muda de língua: devolve `true` se já só houver a confirmação do pedido.
+function relabel() {
+  if (!marked) return false;
+  embedTexts();
+  if (confirmation) showConfirmation(confirmation);
+  return Boolean(confirmation);
+}
+
 function watch() {
   embedTexts();
+  // O topo não aparece no site do cliente: o seletor fica por cima dos passos.
+  const languages = document.querySelector('[data-guest-lang]');
+  if (languages) document.querySelector('.pn-steps')?.before(languages);
   if (!active) return;
   window.addEventListener('message', onParentMessage);
   const slot = document.querySelector('.flow-mobile-slot');
@@ -229,20 +243,25 @@ function onClick(event) {
 // Pedido enviado: fica tudo dentro do iframe, com a ligação para a página do
 // pedido num separador novo (é lá que o hóspede acompanha e, depois de aceite,
 // paga). Abrir automaticamente seria bloqueado como janela não pedida.
-function showConfirmation({ token, reference, brand, total }) {
+let confirmation = null;
+function showConfirmation(details) {
+  confirmation = details;
+  const { token, reference, brand, total } = details;
   const esc = AppModules.booking.escapeHtml;
   const card = document.querySelector('.booking-card');
   if (!card) return;
+  const languages = card.querySelector('[data-guest-lang]');
   const href = /^[a-f0-9]{64}$/i.test(token || '') ? `/reserva/${token}` : '';
   card.innerHTML = `<section class="sp-embed-done" role="status" aria-live="polite">
     <span class="sp-embed-done-mark" aria-hidden="true">✓</span>
-    <h2 tabindex="-1">Pedido enviado</h2>
-    <p>${brand ? `Obrigado! Recebemos o seu pedido para <b>${esc(brand)}</b>.` : 'Obrigado! O pedido foi recebido.'} Hoje não paga nada: o alojamento confirma a disponibilidade e responde por email.</p>
-    ${total ? `<p class="sp-embed-done-total">Total: <b>${esc(total)}</b></p>` : ''}
-    ${reference && !href ? `<p class="sp-embed-done-ref">Referência: <b>${esc(reference)}</b></p>` : ''}
-    ${href ? `<a class="primary-btn sp-embed-done-link" href="${esc(href)}" target="_blank" rel="noopener">Ver o meu pedido <span aria-hidden="true">↗</span></a>
-    <p class="sp-embed-done-note">Abre num separador novo, onde acompanha o pedido e, depois de aceite, faz o pagamento.</p>` : ''}
+    <h2 tabindex="-1">${t('Pedido enviado')}</h2>
+    <p>${brand ? t`Obrigado! Recebemos o seu pedido para <b>${esc(brand)}</b>.` : t('Obrigado! O pedido foi recebido.')} ${t('Hoje não paga nada: o alojamento confirma a disponibilidade e responde por email.')}</p>
+    ${total ? `<p class="sp-embed-done-total">${t`Total: <b>${esc(AppModules.booking.fmtCurrency(total))}</b>`}</p>` : ''}
+    ${reference && !href ? `<p class="sp-embed-done-ref">${t`Referência: <b>${esc(reference)}</b>`}</p>` : ''}
+    ${href ? `<a class="primary-btn sp-embed-done-link" href="${esc(href)}" target="_blank" rel="noopener">${t('Ver o meu pedido')} <span aria-hidden="true">↗</span></a>
+    <p class="sp-embed-done-note">${t('Abre num separador novo, onde acompanha o pedido e, depois de aceite, faz o pagamento.')}</p>` : ''}
   </section>`;
+  if (languages) card.prepend(languages);
   card.querySelector('h2')?.focus({ preventScroll: true });
   post({ type: 'sp-embed-scroll' });
   scheduleHeight();

@@ -27,7 +27,8 @@ AppModules.define('core', {
 ═══════════════════════════════════════════════════════════════ */
 
 function _exportColsStorageKey(entityId) {
-  return 'sp:exportcols:' + entityId;
+  // A equipa tem menos colunas: a escolha dela não mexe na de quem gere.
+  return 'sp:exportcols:' + entityId + (AppModules.core.canManage() ? '' : ':equipa');
 }
 
 function getExportColumnSelection(entityId, columns) {
@@ -115,8 +116,10 @@ let _orgLogoDataUrlCache;
 async function getOrgLogoDataUrl() {
   if (_orgLogoDataUrlCache !== undefined) return _orgLogoDataUrlCache;
   try {
-    const res = await AppModules.core.apiGet('/api/email-templates');
-    const url = res?.settings?.logo_url || null;
+    // Os modelos de email são só de quem gere; a equipa usa o logótipo da organização.
+    const url = AppModules.core.canManage()
+      ? (await AppModules.core.apiGet('/api/email-templates'))?.settings?.logo_url || null
+      : AppModules.core.currentUser?.organization?.logo_url || null;
     _orgLogoDataUrlCache = url ? await AppModules.core.imageUrlToDataUrl(url) : null;
   } catch (_) {
     _orgLogoDataUrlCache = null;

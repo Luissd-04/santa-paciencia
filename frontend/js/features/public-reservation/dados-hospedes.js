@@ -6,6 +6,7 @@ AppModules.define('booking', {
   setupGuestPhoneCodeSearch: { get: () => setupGuestPhoneCodeSearch },
   setupPhoneCodeSearch: { get: () => setupPhoneCodeSearch },
 });
+const { t } = window.GuestI18n;
 
 function setupCountrySearch(inputId, dropdownId, onPick) {
   const input = typeof inputId === 'string' ? AppModules.booking.$(inputId) : inputId;
@@ -27,9 +28,10 @@ function setupCountrySearch(inputId, dropdownId, onPick) {
 
   input.addEventListener('blur', () => {
     if (handler.ignoreBlur) { handler.ignoreBlur = false; return; }
-    // «United Kingdom» → «Reino Unido», o nome que a equipa recebe.
+    // «UK» → «Reino Unido»; em inglês mostra-se «United Kingdom», mas a equipa
+    // recebe sempre o nome em português (countries.normalize no envio).
     const known = AppModules.countries.find(input.value);
-    if (known) { input.value = known.pt; input.dataset.countryCode = known.code; }
+    if (known) { input.value = AppModules.countries.label(known); input.dataset.countryCode = known.code; }
     setTimeout(() => { dropdown.style.display = 'none'; }, 80);
   });
 
@@ -40,7 +42,7 @@ function setupCountrySearch(inputId, dropdownId, onPick) {
     e.preventDefault();
     const c = AppModules.countries.all().find(x => x.code === item.dataset.countryCode);
     if (!c) return;
-    input.value = c.pt;
+    input.value = AppModules.countries.label(c);
     input.dataset.countryCode = c.code;
     dropdown.style.display = 'none';
     if (onPick) onPick(c);
@@ -58,14 +60,22 @@ function renderCountryDropdown(search, dropdown) {
   dropdown.innerHTML = results.length ? results.map(c => `
     <div class="country-dropdown-item" data-country-code="${c.code}">
       <span>${AppModules.booking.flagHtml(c.code)}</span>
-      <span>${c.pt}${c.en !== c.pt ? ` <small class="country-alt-name">${c.en}</small>` : ''}</span>
-    </div>`).join('') : '<div class="country-dropdown-empty">Nenhum país encontrado.</div>';
+      <span>${AppModules.countries.label(c)}${window.GuestI18n.lang === 'pt' && c.en !== c.pt ? ` <small class="country-alt-name">${c.en}</small>` : ''}</span>
+    </div>`).join('') : `<div class="country-dropdown-empty">${t('Nenhum país encontrado.')}</div>`;
+}
+
+// Nome do país do indicativo, na língua da página.
+function phoneCountry(entry) {
+  if (window.GuestI18n.lang === 'pt') return entry.country;
+  if (entry.code === '+1') return t('EUA/Canadá');
+  const code = AppModules.booking.ccFromFlagEmoji(entry.flag).toUpperCase();
+  return AppModules.countries.all().find(c => c.code === code)?.en || entry.country;
 }
 
 function buildPhoneSearchDropdown(dropdown) {
   dropdown.innerHTML = `
     <div style="padding:6px 8px 4px;">
-      <input class="phone-code-search-input" type="text" placeholder="País ou código..." autocomplete="off"
+      <input class="phone-code-search-input" type="text" placeholder="${t('País ou código...')}" autocomplete="off"
         style="width:100%;box-sizing:border-box;padding:5px 9px;border:1px solid var(--borda);border-radius:8px;font-size:13px;outline:none;background:var(--bg-card);color:var(--ink);">
     </div>
     <div class="phone-code-results"></div>`;
@@ -73,16 +83,16 @@ function buildPhoneSearchDropdown(dropdown) {
   const results = dropdown.querySelector('.phone-code-results');
   function filter(q) {
     const list = q.trim()
-      ? AppModules.booking.PHONE_CODES.filter(c => AppModules.booking.fuzzyMatch(q, c.code) > 0 || AppModules.booking.fuzzyMatch(q, c.country) > 0 || AppModules.countries.matches(q, AppModules.booking.ccFromFlagEmoji(c.flag)))
+      ? AppModules.booking.PHONE_CODES.filter(c => AppModules.booking.fuzzyMatch(q, c.code) > 0 || AppModules.booking.fuzzyMatch(q, phoneCountry(c)) > 0 || AppModules.countries.matches(q, AppModules.booking.ccFromFlagEmoji(c.flag)))
           .sort((a, b) =>
-            Math.max(AppModules.booking.fuzzyMatch(q, b.code), AppModules.booking.fuzzyMatch(q, b.country)) -
-            Math.max(AppModules.booking.fuzzyMatch(q, a.code), AppModules.booking.fuzzyMatch(q, a.country)))
+            Math.max(AppModules.booking.fuzzyMatch(q, b.code), AppModules.booking.fuzzyMatch(q, phoneCountry(b))) -
+            Math.max(AppModules.booking.fuzzyMatch(q, a.code), AppModules.booking.fuzzyMatch(q, phoneCountry(a))))
           .slice(0, 12)
       : AppModules.booking.PHONE_CODES;
     results.innerHTML = list.map(p => `
       <div class="country-dropdown-item" data-code="${p.code}" data-cc="${AppModules.booking.ccFromFlagEmoji(p.flag)}" data-country="${p.country}">
         <span>${AppModules.booking.flagHtml(p.flag)}</span><span>${p.code}</span>
-        <span style="color:#999;margin-left:auto;font-size:12px">${p.country}</span>
+        <span style="color:#999;margin-left:auto;font-size:12px">${phoneCountry(p)}</span>
       </div>`).join('');
   }
   filter('');

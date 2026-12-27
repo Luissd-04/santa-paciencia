@@ -19,8 +19,8 @@ const SETTING_KEY = 'embed_style';
 const DETECTED_KEY = 'embed_detected';
 const THEMES = ['auto', 'light', 'dark'];
 const CORNERS = ['auto', 'rounded', 'square'];
-// Letras do Google Fonts aceites, com os pesos que existem em cada uma (o
-// Google recusa o pedido inteiro se um peso não existir). As primeiras seis
+// Letras aceites (as do Google Fonts, alojadas na app), com os pesos incluídos
+// em cada folha de frontend/css/vendor/fontes. As primeiras seis
 // aparecem na escolha do proprietário; as outras só são usadas quando o
 // carregador as encontra no site do cliente.
 const FONTS = {
@@ -252,12 +252,13 @@ function htmlAttributes(resolved) {
   return attrs.map(([k, v]) => ` ${k}="${escapeAttr(v)}"`).join('');
 }
 
-// Folha do Google Fonts para as letras escolhidas (só nomes da lista).
+// Folhas das letras escolhidas (só nomes da lista), servidas pela própria app
+// em frontend/css/vendor/fontes: o visitante não faz pedidos ao Google.
+const FONT_VERSION = '6.0.0';
+const fontHref = name => `/css/vendor/fontes/${name.toLowerCase().replace(/ /g, '-')}-${FONT_VERSION}.css`;
 function fontLinks(resolved) {
   const families = [...new Set([resolved.font?.family, resolved.headingFont?.family].filter(name => name && FONTS[name]))];
-  if (!families.length) return '';
-  const query = families.map(name => `family=${name.replace(/ /g, '+')}:wght@${FONTS[name]}`).join('&');
-  return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${escapeAttr(query)}&amp;display=swap">`;
+  return families.map(name => `<link rel="stylesheet" href="${escapeAttr(fontHref(name))}">`).join('');
 }
 
 // ── O que foi detetado, para o proprietário ver em «Aspeto» ──────────────

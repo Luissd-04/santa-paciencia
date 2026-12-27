@@ -24,26 +24,30 @@ const NAV_ITEMS = [
   { id: 'calendario', label: 'Calendário', icon: 'calendar-days', section: 'principal' },
   { id: 'eventos', label: 'Eventos', icon: 'calendar-range', barIcon: 'calendar-check', section: 'principal' },
   { id: 'notificacoes', label: 'Notificações', icon: 'bell', section: 'principal' },
-  { id: 'invoice', label: 'Mensagens', icon: 'mail', section: 'principal', badge: 'invoice' },
+  { id: 'invoice', label: 'Mensagens', icon: 'mail', section: 'principal', badge: 'invoice', manager: true },
   { id: 'hospedes', label: 'Hóspedes', icon: 'users', section: 'gestao' },
-  { id: 'alojamentos', label: 'Alojamentos', icon: 'home', section: 'gestao' },
-  { id: 'precos', label: 'Preços', icon: 'tag', section: 'gestao' },
-  { id: 'despesas', label: 'Despesas', icon: 'receipt', section: 'gestao' },
-  { id: 'relatorios', label: 'Relatórios', icon: 'bar-chart-3', section: 'gestao' },
-  { id: 'vouchers', label: 'Vouchers', icon: 'ticket', section: 'gestao' },
+  { id: 'alojamentos', label: 'Alojamentos', icon: 'home', section: 'gestao', manager: true },
+  { id: 'precos', label: 'Preços', icon: 'tag', section: 'gestao', manager: true },
+  { id: 'despesas', label: 'Despesas', icon: 'receipt', section: 'gestao', manager: true },
+  { id: 'relatorios', label: 'Relatórios', icon: 'bar-chart-3', section: 'gestao', manager: true },
+  { id: 'vouchers', label: 'Vouchers', icon: 'ticket', section: 'gestao', manager: true },
   // No computador os modelos ficam dentro de Definições.
-  { id: 'modelos-email', label: 'Modelos de email', icon: 'mail-open', section: 'gestao', view: 'definicoes', tab: 'emails', mobileOnly: true },
+  { id: 'modelos-email', label: 'Modelos de email', icon: 'mail-open', section: 'gestao', view: 'definicoes', tab: 'emails', mobileOnly: true, manager: true },
 ];
 const SETTINGS_ITEM = { id: 'definicoes', label: 'Definições', icon: 'settings' };
 // Em baixo, logo acima de Definições (só na V2: a página usa os seus tokens).
 const AJUDA_ITEM = { id: 'ajuda', label: 'Ajuda e feedback', icon: 'circle-help', badge: 'ajuda' };
 const SECTIONS = [['principal', 'Principal'], ['gestao', 'Gestão']];
 const DEFAULT_BAR = ['dashboard', 'reservas', 'calendario', 'eventos', 'despesas'];
+// Atalhos que ocupam o lugar dos que são só da gestão (`manager`).
+const STAFF_BAR = ['hospedes', 'notificacoes'];
 const BAR_SIZE = 5;
 const ROLE_LABELS = { owner: 'Proprietário', manager: 'Gestor', staff: 'Equipa' };
 
 const byId = new Map(NAV_ITEMS.map(item => [item.id, item]));
 const viewOf = item => item.view || item.id;
+const allowed = item => !item.manager || AppModules.core.canManage();
+const navItems = () => NAV_ITEMS.filter(allowed);
 const esc = value => AppModules.core.escapeHtml(value);
 const icon = (name, size = 16) => `<i data-lucide="${name}" style="width:${size}px;height:${size}px;"></i>`;
 const badgeHtml = item => item.badge ? `<span class="nav-badge" data-nav-badge="${item.badge}" style="display:none;"></span>` : '';
@@ -102,15 +106,17 @@ AppModules.onReset('menu.js', () => {
 // (acrescentados depois da última edição) no fim.
 function menuPrefs() {
   const saved = AppModules.core.currentUser?.menu_prefs || null;
-  const known = id => byId.has(id);
+  const known = id => byId.has(id) && allowed(byId.get(id));
   const order = (saved?.order || []).filter(known);
-  NAV_ITEMS.forEach(item => { if (!order.includes(item.id)) order.push(item.id); });
+  navItems().forEach(item => { if (!order.includes(item.id)) order.push(item.id); });
   const bar = (saved?.bar || []).filter(known).slice(0, BAR_SIZE);
   return {
     custom: Boolean(saved),
     order,
     hidden: new Set((saved?.hidden || []).filter(known)),
-    bar: bar.length === BAR_SIZE ? bar : DEFAULT_BAR,
+    bar: bar.length === BAR_SIZE ? bar
+      : AppModules.core.canManage() ? DEFAULT_BAR
+        : [...new Set([...bar, ...DEFAULT_BAR.filter(known), ...STAFF_BAR])].slice(0, BAR_SIZE),
   };
 }
 
@@ -118,7 +124,7 @@ function menuPrefs() {
 function renderSidebar() {
   const nav = document.querySelector('#main-sidebar .sidebar-nav');
   if (!nav) return;
-  nav.innerHTML = SECTIONS.map(([section, title]) => `<div class="nav-section sb-label">${title}</div>${NAV_ITEMS
+  nav.innerHTML = SECTIONS.map(([section, title]) => `<div class="nav-section sb-label">${title}</div>${navItems()
     .filter(item => item.section === section && !item.mobileOnly)
     .map(item => `<button type="button" class="nav-item" data-view="${item.id}" ${AppActions.attrs('click', 'menu-open', [item.id])}>
         <span class="icon">${icon(item.icon, 18)}</span><span class="nav-label"> ${esc(item.label)}</span>${badgeHtml(item)}
@@ -252,7 +258,7 @@ function renderMenuEditor() {
     </button>`;
   }).join('');
   const picker = editor.slot === null ? '' : `<div class="menu-editor-picker" role="group" aria-label="Escolher o atalho ${editor.slot + 1}">
-      ${NAV_ITEMS.filter(item => !editor.bar.includes(item.id)).map(item => `<button type="button" ${AppActions.attrs('click', 'menu-editor-pick', [item.id])}>${icon(item.icon, 16)} ${esc(item.label)}</button>`).join('')}
+      ${navItems().filter(item => !editor.bar.includes(item.id)).map(item => `<button type="button" ${AppActions.attrs('click', 'menu-editor-pick', [item.id])}>${icon(item.icon, 16)} ${esc(item.label)}</button>`).join('')}
     </div>`;
   host.innerHTML = `
     <div class="menu-editor-head">

@@ -18,7 +18,7 @@ const STATUS_ORDER = ['open', 'in_review', 'needs_customer', 'resolved'];
 const STATUS_PILLS = [['all', 'Todos'], ['open', 'Abertos'], ['in_review', 'Em análise'], ['needs_customer', 'Precisa do cliente'], ['resolved', 'Resolvidos']];
 const TYPE_PILLS = [['', 'Todos os tipos'], ['problem', 'Problema'], ['improvement', 'Melhoria'], ['question', 'Pergunta']];
 
-const filter = { status: 'all', type: '', q: '' };
+const filter = { status: 'all', type: '', q: '', org: '' };
 const inboxState = { tickets: [], counts: {} };
 // Rascunho da resposta (texto e nomes dos anexos) por pedido, para não se perder
 // quando a consola bloqueia ou a página recarrega. Os ficheiros em si não ficam.
@@ -69,6 +69,7 @@ function visible() {
   return inboxState.tickets
     .filter(t => (filter.status === 'all' || t.status === filter.status)
       && (!filter.type || t.type === filter.type)
+      && (!filter.org || String(t.organization?.id) === filter.org)
       && (!term || `${t.subject || ''} ${t.number || ''}`.toLowerCase().includes(term)))
     .sort((a, b) => (Number(!!b.unread) - Number(!!a.unread)) || (ts(b.last_message_at || b.created_at) - ts(a.last_message_at || a.created_at)));
 }
@@ -127,7 +128,11 @@ const inbox = {
     inboxState.tickets = data.tickets;
     inboxState.counts = data.counts;
     setBadge(data.tickets);
+    // ?organization_id=…: só os pedidos de um cliente (vindo da ficha).
+    filter.org = new URLSearchParams(location.search).get('organization_id') || '';
+    const only = filter.org ? data.tickets.find(t => String(t.organization?.id) === filter.org)?.organization?.name || 'um cliente' : '';
     ctx.host.innerHTML = `<div class="pl-page">
+      ${only ? `<p class="ws-info">Só os pedidos de ${esc(only)}. ${fmt.link('/plataforma/suporte', 'Ver todos os pedidos')}</p>` : ''}
       <p class="pl-note">Conservação: ${retention.days ? `pedidos resolvidos sem alterações há ${num(retention.days)} dias são eliminados automaticamente, com os anexos.` : 'limpeza automática desligada. A Administração pode apagar pedidos e anexos individualmente.'}</p>
       ${AppModules.consola.canManage ? `<form class="v2-card v2-dense" ${AppActions.attrs('submit','pl-sup-conservacao')}><label class="pl-label" for="pl-retencao">Prazo de conservação dos pedidos resolvidos (dias)</label><input class="form-control" id="pl-retencao" type="number" min="0" max="3650" step="1" value="${retention.days}" required><p class="pl-note">0 desliga a limpeza. Entre 30 e 3650 dias, elimina definitivamente os pedidos resolvidos sem alterações nesse prazo e os anexos. Os pedidos em aberto são conservados.</p><button type="submit" class="btn btn-ghost">Guardar prazo</button><p role="status" id="pl-retencao-estado"></p></form>` : ''}
       <p class="pl-note">Primeira resposta (30 dias): ${stats?.avg_first_response_hours == null ? 'ainda sem dados' : `${num(stats.avg_first_response_hours)} horas em média · ${num(stats.answered_30d)} pedidos respondidos`}.</p>

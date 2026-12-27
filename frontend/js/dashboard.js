@@ -113,12 +113,13 @@ async function loadDashboardStats() {
     const data = await AppModules.core.apiGet('/api/reservations/stats/dashboard');
     if (data.success) {
       const s = data.data;
-      if (!s || !Array.isArray(s.upcoming) || !s.today || !Number.isFinite(s.totalReserved)) {
+      const money = AppModules.core.canSeeMoney();
+      if (!s || !Array.isArray(s.upcoming) || !s.today || (money && !Number.isFinite(s.totalReserved))) {
         throw AppModules.core.serverUpdateRequiredError();
       }
       _dashAvailability = Array.isArray(s.availability) ? s.availability : [];
-      document.getElementById('kpi-faturado').textContent = ReservationMoney.format(s.totalReserved);
-      document.getElementById('kpi-financial-details').textContent = `Com fatura: ${ReservationMoney.format(s.totalInvoiced)} · Recebido: ${ReservationMoney.format(s.totalReceived)}`;
+      document.getElementById('kpi-faturado').textContent = money ? ReservationMoney.format(s.totalReserved) : '—';
+      document.getElementById('kpi-financial-details').textContent = !money ? '—' : `Com fatura: ${ReservationMoney.format(s.totalInvoiced)} · Recebido: ${ReservationMoney.format(s.totalReceived)}`;
       document.getElementById('kpi-ativas').textContent = s.confirmedReservations;
       document.getElementById('kpi-noites').textContent = s.nightsThisMonth;
       document.getElementById('kpi-ocup').textContent = s.occupancyRate + '%';
@@ -324,18 +325,19 @@ function painelTodayItem(item) {
       ${painelChip(item.done ? 'ok' : 'neutral', item.done ? 'Feita' : 'Planeada')}</div>`;
   }
   const label = item.kind === 'checkin' ? 'Check-in' : 'Check-out';
-  const owed = item.missing > 0.005 ? `faltam ${money(item.missing)}` : 'pago';
+  const owed = !AppModules.core.canSeeMoney() ? '' : ` · <em class="${item.missing > 0.005 ? 'v2-owed' : ''}">${item.missing > 0.005 ? `faltam ${money(item.missing)}` : 'pago'}</em>`;
   const action = item.done
     ? painelChip('ok', 'Feito')
     : `<button type="button" class="v2-btn sm" ${AppActions.attrs('click', 'dashboard-painel-marcar-feito', [String(item.id), item.kind])}>Marcar feito</button>`;
   return `<div class="v2-row v2-row-link" ${painelRowAttrs(item)}>
     <span class="v2-time">${esc(item.time || '—')}</span><span class="v2-ic">${AppModules.core.lcIcon(item.kind === 'checkin' ? 'log-in' : 'log-out', 16)}</span>
-    <div class="v2-row-text"><b>${label} · ${esc(item.guest_name)}</b><span>${esc(item.accommodation_name)} · <em class="${item.missing > 0.005 ? 'v2-owed' : ''}">${owed}</em></span></div>
+    <div class="v2-row-text"><b>${label} · ${esc(item.guest_name)}</b><span>${esc(item.accommodation_name)}${owed}</span></div>
     ${action}</div>`;
 }
 
 function painelAttention(painel) {
   const esc = AppModules.core.escapeHtml;
+  const money = AppModules.core.canSeeMoney();
   const names = list => `${esc(list[0].guest_name)}${list.length > 1 ? ` e mais ${list.length - 1}` : ''}`;
   // Com sinal parcial fora do prazo (só gestor+), a reserva sai do «Falta o sinal».
   const overdue = painel.attention.depositOverdue || [];
@@ -357,7 +359,7 @@ function painelAttention(painel) {
       list => `${names(list)} · ${ReservationMoney.format(list.reduce((sum, r) => sum + r.missing, 0))} em falta`],
     ['precheckinMissing', 'send', 'info', 'Pré-check-in em falta', () => 'Pré-check-in em falta',
       list => `${list.length} reserva${list.length === 1 ? '' : 's'} nos próximos 7 dias`],
-  ].filter(([key]) => (painel.attention[key] || []).length);
+  ].filter(([key]) => (painel.attention[key] || []).length && (money || !['depositOverdue', 'cancelledMoney', 'paymentReview', 'awaitingDeposit'].includes(key)));
   const count = groups.reduce((sum, [key]) => sum + painel.attention[key].length, 0);
   const rows = groups.map(([key, icon, tone, shortLabel, title, text]) => {
     const list = painel.attention[key];
@@ -390,13 +392,14 @@ function renderPainelV2(stats) {
     <small><span class="v2-ic">${AppModules.core.lcIcon(icon, 16)}</span>${label}</small><strong>${value}</strong><span>${sub}</span></div>`;
   const color = id => AppModules.core.accommodations.find(a => a.id === id)?.color || 'var(--v2-accent)';
 
+  const receivable = AppModules.core.canSeeMoney() ? painel.receivable : null;
   root.innerHTML = `
     <header class="v2-head"><h2>${esc(painelGreeting(AppModules.core.currentUser?.name))}</h2><span>${esc(painelTodayLabel(today))}</span></header>
-    <div class="v2-kpis">
+    <div class="v2-kpis${receivable ? '' : ' is-3'}">
       ${kpi('log-in', 'Chegadas hoje', arrivals.length, first(arrivals), 'checkins')}
       ${kpi('log-out', 'Saídas hoje', departures.length, first(departures), 'checkouts')}
       ${kpi('bed-double', `Ocupação de ${monthName}`, `${stats.occupancyRate}%`, diffText, 'calendario')}
-      ${kpi('wallet', 'Por receber', ReservationMoney.format(painel.receivable.amount), `em ${painel.receivable.count} reserva${painel.receivable.count === 1 ? '' : 's'}${painel.receivable.pendingCount ? ` · mais ${ReservationMoney.format(painel.receivable.pendingAmount)} em ${painel.receivable.pendingCount} pedido${painel.receivable.pendingCount === 1 ? '' : 's'} por aprovar` : ''}`, 'pagamentos')}
+      ${receivable ? kpi('wallet', 'Por receber', ReservationMoney.format(receivable.amount), `em ${receivable.count} reserva${receivable.count === 1 ? '' : 's'}${receivable.pendingCount ? ` · mais ${ReservationMoney.format(receivable.pendingAmount)} em ${receivable.pendingCount} pedido${receivable.pendingCount === 1 ? '' : 's'} por aprovar` : ''}`, 'pagamentos') : ''}
     </div>
     <div class="v2-grid">
       <div class="v2-col">
@@ -458,7 +461,7 @@ function renderDashAvailability() {
         ${AppModules.core.escapeHtml(u.name)}
       </div>
       <div class="avail-bar"><div class="avail-fill" style="--fill-pct:${pct}%;background:${cor}"></div></div>
-      <div class="avail-info"><span>${pct}% ocupado · ${u.nights}/${u.days_in_month} noites</span><span>${ReservationMoney.formatShort(u.price_per_night)}/noite</span></div>
+      <div class="avail-info"><span>${pct}% ocupado · ${u.nights}/${u.days_in_month} noites</span>${AppModules.core.canSeeMoney() ? `<span>${ReservationMoney.formatShort(u.price_per_night)}/noite</span>` : ''}</div>
     </div>`;
   }).join('');
 }

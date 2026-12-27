@@ -124,8 +124,19 @@ html[data-layout="novo"] .primary-btn { background: var(--brand); box-shadow: no
 html[data-layout="novo"] .ghost-btn { border: 1px solid var(--line); background: #fff; color: var(--ink); }
 
 /* ── Topo do pré-check-in (o portal da reserva tem o seu CSS: reservation-status.css) ── */
-html[data-layout="novo"] .pn-topbar strong { white-space: nowrap; }
+html[data-layout="novo"] .pn-topbar strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-layout="novo"] .pn-topbar .pn-ref { min-width: 0; overflow: hidden; text-overflow: ellipsis; margin-left: auto; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--muted); font: 600 13px Inter, system-ui, sans-serif; white-space: nowrap; }
+
+/* Português / inglês (js/domain/i18n.js) */
+html[lang^="en"][data-layout="novo"] .unit-card.selected::after { content: "✓ Selected"; }
+html[data-layout="novo"] .guest-lang { display: flex; flex: none; width: max-content; margin-left: auto; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+html[data-layout="novo"] .pn-ref + .guest-lang { margin-left: 0; }
+html[data-layout="novo"] .guest-lang button { min-width: 40px; min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+html[data-layout="novo"] .guest-lang button[aria-pressed="true"] { background: var(--brand-soft); color: var(--ink); }
+html[data-layout="novo"] .guest-lang button:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+html[data-layout="novo"] .guest-lang button:disabled { opacity: .5; cursor: default; }
+html[data-layout="novo"][data-embed] .guest-lang { margin-top: 12px; border-color: var(--line); background: transparent; }
+html[data-layout="novo"][data-embed] .guest-lang button { font-family: inherit; }
 
 /* ── Pré-check-in e confirmação ─────────────────────────────────────────── */
 html[data-layout="novo"] .precheckin-card { max-width: 720px; margin: 20px auto 0; }

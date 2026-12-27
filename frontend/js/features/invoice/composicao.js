@@ -48,7 +48,7 @@ async function sendInvoiceEmail(toEmail, toName, reservationId, standalone) {
     AppModules.invoice.loadThreadMessages(thread);
   } catch (err) {
     if (err?.payload?.needs_reauth) {
-      AppModules.core.toast('Gmail expirou — vai a Definições → Gmail e volta a ligar.', 'error', 6000);
+      AppModules.core.toast(AppModules.core.currentUser?.role === 'owner' ? 'Gmail expirou — vai a Definições → Gmail e volta a ligar.' : AppModules.core.GMAIL_OWNER_NOTE, 'error', 6000);
     } else {
       AppModules.core.toast('Erro ao enviar: ' + (err?.payload?.error || err?.message || err), 'error');
     }
@@ -129,7 +129,7 @@ async function sendNovaConversa() {
     AppModules.core.toast('Email enviado com sucesso.', 'success');
   } catch (err) {
     if (err?.payload?.needs_reauth) {
-      AppModules.core.toast('Gmail expirou — vai a Definições → Gmail e volta a ligar.', 'error', 6000);
+      AppModules.core.toast(AppModules.core.currentUser?.role === 'owner' ? 'Gmail expirou — vai a Definições → Gmail e volta a ligar.' : AppModules.core.GMAIL_OWNER_NOTE, 'error', 6000);
     } else {
       AppModules.core.toast('Erro ao enviar email: ' + (err?.payload?.error || err?.message || err), 'error');
     }

@@ -7,6 +7,14 @@ const { syncReservationOperationalTasks } = require('../services/operationalTask
 const ledger = require('../services/financialLedger');
 const lifecycle = require('../services/reservationLifecycle');
 const creation = require('../services/reservationCreation');
+const guestLanguage = require('../services/guestLanguage');
+// Língua dos emails indicada pela equipa (opcional na API).
+function requestedLanguage(body) {
+  if (body.guest_language === undefined) return null;
+  const language = guestLanguage.normalize(body.guest_language);
+  if (!language) throw httpError('Língua do hóspede inválida.', 400);
+  return language;
+}
 const { assertAvailable, validateExtraUnits } = require('../services/reservationAvailability');
 const { validateReservationInput, assertMoneyLimit } = require('../services/reservationValidation');
 const { db } = require('../config/database');
@@ -88,10 +96,11 @@ async function create(req, res, next) {
     const pricing = priceCreate(organizationId, req.body);
     const { accommodation, totals, finalTotal, priceEdited, voucherDiscount } = pricing;
 
-    // Disponibilidade (anti double-booking), incluindo bloqueios manuais.
+    // Disponibilidade (anti double-booking), incluindo bloqueios. Com o canal da
+    // plataforma, pode registar-se aqui a reserva que um bloqueio importado representa.
     if (!importCancelled) {
-      assertAvailable(organizationId, accommodation_id, totals.checkIn, totals.checkOut, null);
-      validateExtraUnits(organizationId, extraUnits, accommodation_id, totals.checkIn, totals.checkOut, null);
+      assertAvailable(organizationId, accommodation_id, totals.checkIn, totals.checkOut, null, undefined, channel);
+      validateExtraUnits(organizationId, extraUnits, accommodation_id, totals.checkIn, totals.checkOut, null, channel);
     }
 
     // Voucher inválido ou esgotado: recusar em vez de criar sem desconto.
@@ -102,6 +111,7 @@ async function create(req, res, next) {
     const initialStatus = lifecycle.nextStatus(null, importCancelled ? 'aguardar_pagamento' : (req.body.status || 'aguardar_pagamento'),
       { organization_id: organizationId, channel: channel || 'direto', total_amount: finalTotal, check_in: totals.checkIn });
 
+    const guestLang = requestedLanguage(req.body);
     let reservation = creation.create(organizationId, {
       guest_id: guestRecord.id, accommodation_id, check_in: totals.checkIn, check_out: totals.checkOut,
       nights: totals.nights, num_guests: totals.guests,
@@ -114,6 +124,7 @@ async function create(req, res, next) {
       nightly_prices: JSON.stringify(totals.nightlyPrices || []),
       price_edited_at: priceEdited ? new Date().toISOString() : null,
       price_edited_by_user_id: priceEdited ? req.user.id : null,
+      ...(guestLang && { guest_language: guestLang, guest_language_source: 'choice' }),
       status: initialStatus, accommodations_data: JSON.stringify(extraUnits),
       children_ages: JSON.stringify(require('../services/reservationRules').parseChildrenAges(req.body.children_ages)),
     }, {
@@ -187,7 +198,7 @@ async function update(req, res, next) {
     // Cancelar nunca deve falhar por disponibilidade — saltar as verificações.
     if (!cancelling) {
       // Disponibilidade (excluir a própria reserva), incluindo bloqueios manuais.
-      assertAvailable(organizationId, newAccommodationId, totals.checkIn, totals.checkOut, req.params.id);
+      assertAvailable(organizationId, newAccommodationId, totals.checkIn, totals.checkOut, req.params.id, undefined, channel || existing.channel);
 
       // Multi-suite: verificar também os quartos adicionais (não só a suite
       // principal) — sem isto seria possível fazer double-booking de um quarto
@@ -196,12 +207,12 @@ async function update(req, res, next) {
         for (const item of accommodations_data) {
           if (!item?.accommodation_id || item.accommodation_id === newAccommodationId) continue;
           assertAvailable(organizationId, item.accommodation_id, totals.checkIn, totals.checkOut, req.params.id,
-            `O alojamento adicional "${item.name || item.accommodation_id}"`);
+            `O alojamento adicional "${item.name || item.accommodation_id}"`, channel || existing.channel);
         }
       }
     }
 
-    if (!cancelling) validateExtraUnits(organizationId, accommodations_data ?? safeJson(existing.accommodations_data, []), newAccommodationId, totals.checkIn, totals.checkOut, req.params.id);
+    if (!cancelling) validateExtraUnits(organizationId, accommodations_data ?? safeJson(existing.accommodations_data, []), newAccommodationId, totals.checkIn, totals.checkOut, req.params.id, channel || existing.channel);
 
     // Actualizar dados do hóspede se fornecidos
     if (guest) {
@@ -232,6 +243,7 @@ async function update(req, res, next) {
         priceEditedBy = null;
       }
     }
+    const guestLang = requestedLanguage(req.body);
     const reactivating = existing.status === 'cancelada' && status && status !== 'cancelada';
     // Passo escolhido pela equipa, validado pelo ciclo de vida (ao reativar, o
     // estado anterior ao cancelamento). Entre «aguarda sinal» e «confirmada»
@@ -283,6 +295,7 @@ async function update(req, res, next) {
       organizationId
     );
 
+    if (guestLang) guestLanguage.choose(db, organizationId, existing.id, guestLang);
     const staySwitched = existing.check_in !== totals.checkIn || existing.check_out !== totals.checkOut;
     const totalSwitched = cents(existing.total_amount) !== cents(effectiveTotal);
     if (existing.payment_policy_json && (staySwitched || totalSwitched || existing.accommodation_id !== newAccommodationId)) {
